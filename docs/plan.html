@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기획·조사 문서 — 육아휴직 급여·상여금 계산기</title>
+<meta name="description" content="육아휴직 급여·상여금 계산기의 법령 근거, 계산 로직, 확인 필요 항목과 출처를 모두 공개한 기획·조사 문서.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f5fa8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #f7f8fa; --panel: #ffffff; --ink: #1c2024; --muted: #5b6672;
+    --line: #e3e7ec; --accent: #1f5fa8; --accent-soft: #eaf1fa;
+    --warn-bg: #fff8e6; --warn-line: #e8c96a; --code-bg: #f4f6f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --panel: #1b1f23; --ink: #e6e9ec; --muted: #9aa4af;
+      --line: #2b3238; --accent: #74aaf0; --accent-soft: #1d2a3a;
+      --warn-bg: #2b2415; --warn-line: #7a6525; --code-bg: #15191c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.75; font-size: 15px;
+  }
+  .layout { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 28px; max-width: 1340px; margin: 0 auto; padding: 28px 24px 96px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 14px; }
+  nav.toc strong { display: block; font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  nav.toc a { display: block; color: var(--muted); text-decoration: none; padding: 4px 8px; border-radius: 6px; font-size: 13px; line-height: 1.5; }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--accent); }
+  nav.toc a.lv3 { padding-left: 20px; font-size: 12.5px; }
+  a.back { display: block; background: var(--accent); color: #fff; text-decoration: none;
+    text-align: center; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; margin-bottom: 14px; }
+  a.back:hover { filter: brightness(1.08); }
+  main { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 36px 40px 56px; min-width: 0; }
+  h1 { font-size: 27px; line-height: 1.35; margin: 0 0 20px; letter-spacing: -.01em; }
+  h2 { font-size: 21px; margin: 46px 0 14px; padding-top: 14px; border-top: 2px solid var(--line); letter-spacing: -.01em; }
+  h3 { font-size: 17px; margin: 30px 0 10px; color: var(--accent); }
+  h4 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 10px 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+  a { color: var(--accent); }
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+  li { margin: 5px 0; }
+  li > ul { margin: 4px 0; }
+  blockquote { margin: 14px 0; padding: 12px 16px; background: var(--warn-bg); border-left: 4px solid var(--warn-line); border-radius: 0 8px 8px 0; }
+  blockquote p { margin: 6px 0; }
+  code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; font-family: "Cascadia Mono", Consolas, "D2Coding", monospace; }
+  pre.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; overflow-x: auto; margin: 14px 0; }
+  pre.code code { background: none; border: 0; padding: 0; font-size: 12.5px; line-height: 1.65; white-space: pre; }
+  pre.code[data-lang]::before { content: attr(data-lang); display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .tablewrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--accent-soft); }
+  td strong { color: inherit; }
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 64px; }
+    nav.toc { position: static; max-height: none; }
+    main { padding: 24px 18px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc"><a class="back" href="./">← 계산기로 돌아가기</a><strong>목차</strong><a class="lv2" href="#0-사용자-확인-필요-총-20건">0. 사용자 확인 필요 (총 20건)</a><a class="lv2" href="#1-육아휴직수당-공무원수당규정-제11조의3-지방-제11조의2">1. 육아휴직수당 (공무원수당규정 제11조의3 / 지방 제11조의2)</a><a class="lv3" href="#1-1-기준이-되는-월봉급액">1-1. 기준이 되는 '월봉급액'</a><a class="lv3" href="#1-2-일반-지급액-제1항">1-2. 일반 지급액 (제1항)</a><a class="lv3" href="#1-3-특례-①-부모가-모두-육아휴직-두-번째-휴직자가-공무원인-경우-제2항제1호">1-3. 특례 ① 부모가 모두 육아휴직 — 두 번째 휴직자가 공무원인 경우 (제2항제1호)</a><a class="lv3" href="#1-4-특례-②-한부모가족지원법상-모-또는-부-제2항제2호">1-4. 특례 ② 한부모가족지원법상 모 또는 부 (제2항제2호)</a><a class="lv3" href="#1-5-지급기간-제6항-제7항">1-5. 지급기간 (제6항·제7항)</a><a class="lv3" href="#1-6-지급시기-지급방법-업무지침-ⅱ-4-라">1-6. 지급시기·지급방법 (업무지침 Ⅱ.4.라.)</a><a class="lv3" href="#1-7-사후지급분-복직-후-지급액-15-2025-1-1-부로-폐지">1-7. 사후지급분(복직 후 지급액 15%) — 2025. 1. 1.부로 폐지</a><a class="lv3" href="#1-8-공무원-vs-민간-고용보험-비교-안내용">1-8. 공무원 vs 민간(고용보험) 비교 — 안내용</a><a class="lv2" href="#2-상여금-성격-수당-육아휴직-중-취급">2. 상여금 성격 수당 — 육아휴직 중 취급</a><a class="lv3" href="#2-0-결론-요약표">2-0. 결론 요약표</a><a class="lv3" href="#2-1-정근수당-수당규정-제7조제1항-제2항-별표-2">2-1. 정근수당 (수당규정 제7조제1항·제2항, 별표 2)</a><a class="lv3" href="#2-2-정근수당-가산금-수당규정-제7조제3항-별표-2-제2호">2-2. 정근수당 가산금 (수당규정 제7조제3항, 별표 2 제2호)</a><a class="lv3" href="#2-3-명절휴가비-수당규정-제18조의3">2-3. 명절휴가비 (수당규정 제18조의3)</a><a class="lv2" href="#3-호봉-승급-경력-인정">3. 호봉 승급 · 경력 인정</a><a class="lv3" href="#3-1-호봉-승급-공무원보수규정-제13조-제14조-제15조">3-1. 호봉 승급 (공무원보수규정 제13조·제14조·제15조)</a><a class="lv3" href="#3-2-승진-경력-공무원임용령-제31조제2항-상여금에는-직접-영향-없음-안내용">3-2. 승진 경력 (공무원임용령 제31조제2항) — 상여금에는 직접 영향 없음, 안내용</a><a class="lv3" href="#3-3-육아휴직-자체의-요건-참고">3-3. 육아휴직 자체의 요건 (참고)</a><a class="lv2" href="#4-계산-로직-개발용-의사코드">4. 계산 로직 (개발용 의사코드)</a><a class="lv3" href="#4-1-입력-데이터-모델">4-1. 입력 데이터 모델</a><a class="lv3" href="#4-2-월봉급액-b">4-2. 월봉급액 B</a><a class="lv3" href="#4-3-수당-지급-한도-개월-수-n">4-3. 수당 지급 한도 개월 수 N</a><a class="lv3" href="#4-4-월별-육아휴직수당">4-4. 월별 육아휴직수당</a><a class="lv3" href="#4-5-지급-스케줄-일시불-분기">4-5. 지급 스케줄 (일시불 분기)</a><a class="lv3" href="#4-6-정근수당">4-6. 정근수당</a><a class="lv3" href="#4-7-정근수당-가산금">4-7. 정근수당 가산금</a><a class="lv3" href="#4-8-명절휴가비">4-8. 명절휴가비</a><a class="lv3" href="#4-9-사후지급분-2025-1-1-전-휴직기간-보유자만">4-9. 사후지급분 (2025. 1. 1. 전 휴직기간 보유자만)</a><a class="lv3" href="#4-10-회귀-테스트-픽스처-업무지침-예시-그대로-사용">4-10. 회귀 테스트 픽스처 (업무지침 예시 그대로 사용)</a><a class="lv2" href="#5-입력값-출력값-설계">5. 입력값 / 출력값 설계</a><a class="lv3" href="#5-1-입력-3단계-위저드">5-1. 입력 (3단계 위저드)</a><a class="lv3" href="#5-2-출력">5-2. 출력</a><a class="lv3" href="#5-3-경계-조건-경고-ui에서-반드시-표시">5-3. 경계 조건 경고 (UI에서 반드시 표시)</a><a class="lv2" href="#6-화면-구성">6. 화면 구성</a><a class="lv3" href="#6-1-참고-사이트-ux-반영">6-1. 참고 사이트 UX 반영</a><a class="lv3" href="#6-2-페이지-구성">6-2. 페이지 구성</a><a class="lv3" href="#6-3-결과-화면-와이어">6-3. 결과 화면 와이어</a><a class="lv3" href="#6-4-개발-선행-과제">6-4. 개발 선행 과제</a><a class="lv2" href="#6-5-날짜-입력-출산휴가-연동-추천-시작일-프로토타입-계산기-html-구현분">6-5. 날짜 입력 · 출산휴가 연동 · 추천 시작일 (프로토타입 계산기.html 구현분)</a><a class="lv3" href="#1-날짜-입력-항목">(1) 날짜 입력 항목</a><a class="lv3" href="#2-출산휴가-계산-국가공무원-복무규정-제20조제2항">(2) 출산휴가 계산 — 「국가공무원 복무규정」 제20조제2항</a><a class="lv3" href="#3-추천-휴직-시작일-알고리즘">(3) 추천 휴직 시작일 알고리즘</a><a class="lv3" href="#4-월별-금액-배분-구현-시-주의">(4) 월별 금액 배분 — 구현 시 주의</a><a class="lv3" href="#5-쌍둥이-다자녀-자녀별로-개월째-가-리셋된다">(5) 쌍둥이·다자녀 — 자녀별로 '개월째'가 리셋된다</a><a class="lv3" href="#6-가장-효율적인-휴직-방법-최적화-알고리즘">(6) 가장 효율적인 휴직 방법 — 최적화 알고리즘</a><a class="lv3" href="#7-한눈에-보기-결과-구성">(7) "한눈에 보기" 결과 구성</a><a class="lv2" href="#6-6-회사원-고용보험-제도-공무원과의-대조">6-6. 회사원(고용보험) 제도 — 공무원과의 대조</a><a class="lv3" href="#1-급여-산식은-사실상-동일하다">(1) 급여 산식은 사실상 동일하다</a><a class="lv3" href="#2-결정적-차이-부모-특례-사다리의-적용-범위">(2) 결정적 차이 — 부모 특례 사다리의 적용 범위</a><a class="lv3" href="#3-상여금-회사원에게는-법정-상여금이-없다">(3) 상여금 — 회사원에게는 법정 상여금이 없다</a><a class="lv3" href="#4-그-밖의-제도-차이">(4) 그 밖의 제도 차이</a><a class="lv3" href="#5-출산휴가-총일수는-같고-유급-구조-가-다르다">(5) 출산휴가 — 총일수는 같고 '유급 구조'가 다르다</a><a class="lv3" href="#6-검증">(6) 검증</a><a class="lv2" href="#7-출처">7. 출처</a><a class="lv3" href="#7-1-공식-출처-법령-관공서-본-기획안의-사실관계-근거">7-1. 공식 출처(법령·관공서) — 본 기획안의 사실관계 근거</a><a class="lv3" href="#7-2-참고용-민간-개인-사이트-사실관계-근거로-사용하지-않음">7-2. 참고용(민간·개인 사이트) — 사실관계 근거로 사용하지 않음</a></nav>
+  <main>
+<h1 id="육아휴직-급여-상여금-계산기-기획-조사-산출물-공무원-회사원">육아휴직 급여·상여금 계산기 — 기획/조사 산출물 (공무원 / 회사원)</h1>
+<ul><li>작성일: 2026-12-15 (회사원 제도 추가: 2026-12-18)</li><li>조사 기준 법령</li><ul><li><strong>공무원</strong>: 「공무원수당 등에 관한 규정」(대통령령 제36728호, 시행 2026. 10. 2.), 「공무원보수규정」, 「지방공무원 수당 등에 관한 규정」, 「국가공무원 복무규정」, 「공무원보수 등의 업무지침」(인사혁신처예규 제226호, 시행 2026. 10. 1.)</li><li><strong>회사원</strong>: 「고용보험법 시행령」 제95조·제95조의3, 「남녀고용평등과 일·가정 양립 지원에 관한 법률」 제18조의2·제19조·제19조의4, 「근로기준법」 제74조, 고용노동부고시(출산전후휴가 급여등 상한액)</li></ul><li>원문 추출본은 <code>_research/</code> 폴더에 보관(법령 조문 텍스트, 별표 PDF, 업무지침 PDF 전문)</li><li>산출물: <code>계산기.html</code>(동작하는 프로토타입, 공무원/회사원 전환) · <code>기획안.html</code>(열람용) · <code>_research/tests.js</code>(검증 128건)</li></ul>
+<blockquote><p><strong>면책 원칙(제품에 반드시 노출)</strong>: 본 계산기는 모의 계산 도구이며, 실제 지급액은 소속기관 인사·급여 담당 부서의 확정 계산과 다를 수 있다. 특히 호봉·근무연수·재직기간 산정과 기관별 보수지급일은 개인 인사기록에 따라 달라진다.</p></blockquote>
+<hr>
+<h2 id="0-사용자-확인-필요-총-20건">0. 사용자 확인 필요 (총 20건)</h2>
+<p>개발 착수 전 또는 개발 중 반드시 재확인해야 하는 항목. 등급은 영향도(A=금액이 틀릴 수 있음 / B=안내문구·표시 정확성 / C=범위 결정).</p>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>등급</th><th>항목</th><th>현재 상태 / 쟁점</th></tr></thead>
+<tbody><tr><td>1</td><td><strong>A</strong></td><td><strong>2026년 봉급표(공무원보수규정 별표 3 등) 원문 데이터 미확보</strong></td><td>국가법령정보센터 별표 검색에서 별표 3 파일을 특정하지 못함. 인사혁신처 2026년 봉급표 페이지에서 수치를 읽었으나 <strong>열(계급) 정렬 신뢰 불가</strong>(9급 1호봉이 2,133,000원인지 2,389,500원인지 자료마다 상충). 개발 단계에서 원문 PDF/HWP를 직접 파싱해 적재할 것. 확인 전까지 본 기획안에는 봉급액 수치를 기재하지 않음</td></tr><tr><td>2</td><td><strong>A</strong></td><td><strong>정근수당 지급구분표의 "1년 미만" 구간</strong></td><td>현행 별표 2(개정 2025. 1. 3.)에는 <code>1년 미만: 미지급</code> 행이 <strong>없고</strong> <code>2년 미만 10%</code>로 시작하며, <code>3년 미만·4년 미만</code> 행도 없이 <code>5년 미만 20%</code>로 건너뜀. 2024. 1. 5. 판에는 <code>1년 미만 미지급 / 2년 미만 5% / 3년 미만 10% / 4년 미만 15%</code>가 있었음. <strong>저연차 구간 통합·인상 개정으로 보이나</strong>, 임용 1년 미만자에게 10%를 적용하는 것이 맞는지 업무지침 또는 인사혁신처 질의로 확정 필요</td></tr><tr><td>3</td><td><strong>A</strong></td><td><strong>국가 별표 4에 '봉급 미지급' 란이 없음</strong></td><td>「지방공무원 수당 등에 관한 규정」 별표 4에는 <code>봉급 미지급 → 수당 전액 감액</code> 열이 있으나, 국가 별표 4(개정 2021. 1. 5.)에는 80/70/50/40/30퍼센트 열까지만 있음. 무급휴직(육아휴직) 중 정근수당 가산금 처리를 <strong>업무지침의 "육아휴직 시 기타 수당 등 미지급"</strong> 으로 해석했으나, 별표 구조 차이의 의미를 확인할 것</td></tr><tr><td>4</td><td><strong>A</strong></td><td><strong>2025. 1. 1. 전 육아휴직 기간이 있는 사용자의 사후지급분(15%) 계산</strong></td><td>부칙(제35182호) 제6조에 따라 종전 규정이 적용되는데, 종전 상한액이 연도별로 다름(업무지침 사례에 상한 150만원, '22. 1. 4. 개정 등이 등장). <strong>연도별 종전 지급률·상한 테이블</strong>을 별도 확보해야 정확 계산 가능</td></tr><tr><td>5</td><td><strong>A</strong></td><td><strong>교육공무원(교사)의 근무연수 산정</strong></td><td>정근수당 근무연수는 교육공무원의 경우 「공무원보수규정」 별표 22 경력환산율표로 계산(수당규정 제7조제4항). 일반직과 로직이 달라 별도 설계 필요. MVP 대상에 교사를 포함할지 결정 필요</td></tr><tr><td>6</td><td><strong>A</strong></td><td><strong>연봉제 공무원의 '월봉급액' 환산 적용 범위</strong></td><td>업무지침상 성과급적·직무성과급적 연봉제는 <code>성과연봉 제외 연봉월액 × 78%</code>(전문임기제 및 성과급적 연봉제 중 기본연봉에 관리업무수당 상당액이 포함되지 않는 공무원은 84%). 어느 직군이 어디에 해당하는지 정확한 분류표 필요</td></tr><tr><td>7</td><td>B</td><td><strong>명절휴가비 실지급일</strong></td><td>규정은 "보수지급일 또는 지급기준일 전후 15일 이내에 각 기관장이 정하는 날" → <strong>기관마다 다름</strong>. 캘린더는 '지급기준일(설날·추석 당일)' 기준으로 표시하고 "실제 입금일은 기관별 상이" 고지 필요. 확정 안내 불가</td></tr><tr><td>8</td><td>B</td><td><strong>보수지급일</strong></td><td>기관별로 다름. 월별 타임라인의 '지급일' 표기 정책 결정 필요(기관 선택 입력 vs "매월 보수지급일"로만 표기)</td></tr><tr><td>9</td><td>B</td><td><strong>설날·추석 날짜(2027년 이후)</strong></td><td>2026년 설날 2/17·추석 9/25는 업무지침 예시와 정합. 2027년 설날 2/7·추석 9/15, 2028년 설날 1/27·추석 10/3은 <strong>민간 달력 사이트 출처</strong> → 한국천문연구원 역서 또는 공휴일 지정 관보로 교차 확인 필요</td></tr><tr><td>10</td><td>B</td><td><strong>지방공무원 조문 번호</strong></td><td>육아휴직수당은 국가 제11조의3 / 지방 <strong>제11조의2</strong>. 제1·2항 본문은 문언까지 동일함을 확인했으나, 제5~9항(단축수당·지급기간·징수)까지 전부 동일한지 미확인</td></tr><tr><td>11</td><td>~~B~~ <strong>해결</strong></td><td>~~민간 근로자 부모 특례 상한~~</td><td><strong>2026-12-18 해결.</strong> 「고용보험법 시행령」 제95조의3제1항 가~바목 원문을 확인한 결과 상한 사다리는 <code>250/250/300/350/400/450만원</code>으로 <strong>공무원과 동일</strong>. worklife.kr 요약(<code>4~5개월 350</code>)은 자료 요약 오류였음. 다만 <strong>사다리가 적용되는 범위는 제도 간에 다르다</strong> → 아래 #20 참조</td></tr><tr><td>12</td><td>C</td><td><strong>성과상여금(성과연봉) 처리</strong></td><td>육아휴직자의 성과상여금 지급 여부는 수당규정 제7조의2 및 업무지침에서 별도 확인 필요. 사용자가 '상여금'으로 기대할 수 있는 항목이므로 범위 포함 여부 결정 필요</td></tr><tr><td>13</td><td>C</td><td><strong>휴직 중 "예상" 계산 시 호봉·근무연수 전진 정책</strong></td><td>육아휴직 기간의 승급기간 산입·근무연수 산입은 <strong>복직일에</strong> 이루어짐. 복직 후 정근수당을 예측하려면 복직 시점 호봉을 추정해야 하는데, 자동 추정할지 / 사용자 입력으로 받을지 UI 정책 결정 필요</td></tr><tr><td>14</td><td>C</td><td><strong>2026. 12. 3. 난임휴직 신설 등 최근 개정</strong></td><td>업무지침 머리말에 "난임휴직 신설 관련사항: 2026년 12월 3일"이 기재됨. 육아휴직 관련 조문에 연쇄 영향이 있는지 확인 필요(현재까지 확인된 범위에서는 없음)</td></tr><tr><td>15</td><td><strong>A</strong></td><td><strong>실제 출산일이 예정일보다 늦을 때 출산휴가 연장 처리</strong></td><td>「국가공무원 복무규정」 제20조제2항은 "90일 … 출산 후의 휴가기간이 45일 이상이 되도록 해야 한다"고만 규정. 출산이 늦어져 출산 전 사용분이 45일을 넘으면 <strong>출산 후 45일 보장을 위해 총 기간이 90일을 초과하는지</strong>가 쟁점. 계산기는 「근로기준법」 제74조 해석을 원용해 '연장됨'으로 구현했으나 <strong>공무원 실무 확인 필요</strong></td></tr><tr><td>16</td><td>B</td><td><strong>미숙아 출산휴가 100일의 '미숙아' 정의</strong></td><td>복무규정 제20조제2항은 "인사혁신처장이 정하는 미숙아"로 위임. 구체적 기준(재태주수·출생체중 등)을 업무지침 또는 고시에서 확인해야 함</td></tr><tr><td>17</td><td>C</td><td><strong>'추천 휴직 시작일'의 성격 고지</strong></td><td>추천 로직은 <strong>상여금 수령액만 최적화</strong>한다. 육아 필요·어린이집 입소·기관 인사 사정·배우자 휴직 일정은 반영하지 않으며, 시작일을 늦추면 그만큼 출산휴가 종료 후 출근해야 한다. 제품에 이 한계를 명시할 것(현재 프로토타입에는 경고 문구 삽입됨)</td></tr><tr><td>18</td><td><strong>A</strong></td><td><strong>자녀 간 '복직일' 배치 전략의 실행 가능성</strong></td><td>쌍둥이 등 자녀가 둘 이상이면 자녀 사이에 반드시 복직이 끼어든다(업무지침). 최적화 탐색 결과, 이 <strong>복직일을 설날·추석 당일에 맞추면 명절휴가비 1회분(월봉급액의 60%)을 받을 수 있다</strong>는 해가 나왔다. 문언상 근거는 성립한다 — §18의3①은 "지급기준일 현재 <strong>재직 중인</strong> 공무원"에게 지급하고, 업무지침은 "휴직 기간에 지급기준일인 명절이 포함되어 있는 경우 지급하지 않음"이라고만 규정한다. 그러나 <strong>① 소속기관이 1~2일짜리 복직 발령을 처리해 주는지 ② 명절 당일(공휴일)을 복직일로 지정할 수 있는지 ③ 정근수당의 "지급대상기간 중 1개월 이상 봉급이 지급" 요건을 충족하는지</strong>가 확인되지 않았다. 프로토타입은 이 해를 <strong>'추가 전략 — 확인 필요'로 분리 표시</strong>하고 기본 추천에는 넣지 않았다</td></tr><tr><td>19</td><td>B</td><td><strong>출산전후휴가 급여 상한액의 연도별 고시</strong></td><td>2026년 월 <strong>220만원</strong>은 정책브리핑(korea.kr)에서 확인했다(고용노동부고시 제2025-124호, 2026. 1. 1. 시행). 그런데 <strong>고용노동부고시 제2026-78호(2026. 11. 25. 시행)</strong>가 추가로 공고되어 있는데 금액을 추출하지 못했다(첨부 hwpx). 2027년 이후 적용 금액을 확인해야 한다. 계산기는 220만원을 상수로 두고 있으므로 <strong>연도별 테이블로 바꿔야 한다</strong></td></tr><tr><td>20</td><td><strong>A</strong></td><td><strong>부모 특례 사다리의 적용 범위가 제도 간에 다르다</strong></td><td>상한 금액(250/250/300/350/400/450만원)은 같지만 <strong>적용 방식이 다르다.</strong>&lt;br&gt;· <strong>회사원</strong> — 시행령 §95의3①1 가~바목은 "부모가 육아휴직을 사용한 기간이 <strong>각각 N개월인 경우</strong>"로 사다리를 규정 → 사다리 길이 = <strong>min(내 개월, 배우자 개월)</strong>. 고용노동부 답변으로도 확인됨: *"母 6개월 + 父 3개월 : 각각 최대 월 300만원"*. 사다리를 넘는 개월은 일반 급여(§95)로 복귀.&lt;br&gt;· <strong>공무원</strong> — §11의3②1가는 *"상한액은 2개월째까지는 250만원, 3개월째는 300만원 …"* 로 <strong>개월째만으로</strong> 규정하고 배우자 사용기간을 조건으로 걸지 않는다. 문언대로면 배우자가 단 1개월만 써도 내가 6개월째에 450만원 상한을 받는다.&lt;br&gt;<strong>이 비대칭이 입법 의도인지, 공무원 실무에서도 min() 방식으로 운용하는지 인사혁신처에 확인 필요.</strong> 계산기는 각 조문 문언대로 구현했고, 금액 차이가 커서 영향도 A</td></tr></tbody>
+</table></div>
+<hr>
+<h2 id="1-육아휴직수당-공무원수당규정-제11조의3-지방-제11조의2">1. 육아휴직수당 (공무원수당규정 제11조의3 / 지방 제11조의2)</h2>
+<h3 id="1-1-기준이-되는-월봉급액">1-1. 기준이 되는 '월봉급액'</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>구분</th><th>월봉급액 산정</th></tr></thead>
+<tbody><tr><td>호봉제</td><td><strong>육아휴직 시작일 현재</strong> 해당 공무원 호봉 기준 봉급표상 월봉급액</td></tr><tr><td>성과급적·직무성과급적 연봉제</td><td>성과연봉을 제외한 연봉월액의 <strong>78%</strong></td></tr><tr><td>전문임기제 / 성과급적 연봉제 중 기본연봉에 관리업무수당 상당액 미포함자</td><td>성과연봉을 제외한 연봉월액의 <strong>84%</strong></td></tr></tbody>
+</table></div>
+<blockquote><p>핵심: <strong>휴직 기간 내내 '시작일 기준'으로 고정</strong>된다. 휴직 중 호봉이 올라도 육아휴직수당은 변하지 않는다. (근거: 수당규정 제11조의3제1항 "육아휴직 시작일을 기준으로 한 월봉급액", 업무지침 제7장 Ⅱ.4.나.1)가))</p></blockquote>
+<h3 id="1-2-일반-지급액-제1항">1-2. 일반 지급액 (제1항)</h3>
+<pre class="code"><code>m = 육아휴직 시작일부터 센 "개월째" (1부터 시작)
+
+지급률(m) = 1.00            (m &lt;= 6)
+          = 0.80            (m &gt;= 7)
+
+상한(m)   = 2,500,000원      (1 &lt;= m &lt;= 3)
+          = 2,000,000원      (4 &lt;= m &lt;= 6)
+          = 1,600,000원      (m &gt;= 7)
+
+월지급액 = min(월봉급액 x 지급률(m), 상한(m))
+월지급액 = max(월지급액, 700,000원)     &lt;- 하한(모든 구간 공통)</code></pre>
+<p>조문 원문(제11조의3제1항):</p>
+<blockquote><p>"육아휴직 시작일부터 6개월째까지는 육아휴직 시작일을 기준으로 한 월봉급액에 해당하는 금액으로 하고, 7개월째 이후는 육아휴직 시작일을 기준으로 한 월봉급액의 80퍼센트에 해당하는 금액으로 한다. 이 경우 육아휴직수당의 월별 지급액의 상한액은 다음 각 호의 구분에 따라 산정하되, <strong>월별 지급액이 70만원보다 적은 경우에는 70만원으로 한다.</strong>"</p></blockquote>
+<h3 id="1-3-특례-①-부모가-모두-육아휴직-두-번째-휴직자가-공무원인-경우-제2항제1호">1-3. 특례 ① 부모가 모두 육아휴직 — 두 번째 휴직자가 공무원인 경우 (제2항제1호)</h3>
+<pre class="code"><code>m &lt;= 6 :  지급률 1.00,  상한 = 2,500,000 (m = 1, 2)
+                               3,000,000 (m = 3)
+                               3,500,000 (m = 4)
+                               4,000,000 (m = 5)
+                               4,500,000 (m = 6)
+m &gt;= 7 :  제1항과 동일 (0.80, 상한 1,600,000)
+하한 700,000원</code></pre>
+<ul><li>적용 조건: <strong>같은 자녀</strong>에 대하여 부모가 모두 육아휴직을 하고, <strong>두 번째로</strong> 육아휴직을 한 사람이 공무원일 것(배우자는 공무원이 아니어도 됨).</li><li><strong>부모가 같은 날에 육아휴직을 시작한 경우</strong>: 부부공무원 중 <strong>신청한 1인에게만</strong> 지급하며 상대방 동의서를 첨부해야 함(업무지침 Ⅱ.4.나.1)다)).</li><li>증빙: 배우자가 공무원이면 (육아)휴직증명서·인사발령(휴직)통지서 등 공문, 민간이면 사업장 발행 육아휴직확인서 또는 관할 고용복지센터 발급 서류(휴직기간·대상 자녀 기재분).</li><li>7개월째 이후 구간은 제1항으로 돌아가며, 지급기간 상한은 12개월(제7항 해당 시 18개월)까지.</li></ul>
+<h3 id="1-4-특례-②-한부모가족지원법상-모-또는-부-제2항제2호">1-4. 특례 ② 한부모가족지원법상 모 또는 부 (제2항제2호)</h3>
+<pre class="code"><code>1 &lt;= m &lt;= 3 : 지급률 1.00, 상한 3,000,000
+4 &lt;= m &lt;= 6 : 지급률 1.00, 상한 2,000,000   (제1항 준용)
+m &gt;= 7      : 지급률 0.80, 상한 1,600,000   (제1항 준용)
+하한 700,000원</code></pre>
+<h3 id="1-5-지급기간-제6항-제7항">1-5. 지급기간 (제6항·제7항)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>구분</th><th>지급기간</th></tr></thead>
+<tbody><tr><td>기본</td><td>최초 휴직일부터 <strong>휴직기간 기준 1년(12개월)</strong> 이내</td></tr><tr><td>특례(18개월)</td><td>① 같은 자녀에 대해 <strong>부모가 모두 각각 3개월 이상</strong> 육아휴직한 경우의 부 또는 모&lt;br&gt;② 한부모가족지원법 제4조제1호의 부 또는 모&lt;br&gt;③ 인사혁신처장이 정하는 장애가 있는 자녀(「장애인복지법 시행규칙」 별표 1의 "장애의 정도가 심한 장애인")의 부 또는 모</td></tr></tbody>
+</table></div>
+<ul><li><strong>"최초 휴직일부터 1년"은 달력상 1년이 아니라 '휴직기간 누계 1년'</strong>. 분할 사용·복직 후 재휴직·연장 모두 <strong>합산</strong>하여 12(또는 18)개월까지만 지급.</li><li>육아기 근무시간 단축수당과 <strong>합산</strong>하여 한도(12/18개월)를 초과할 수 없음(제6항·제7항 단서).</li><li>자녀가 바뀌면 한도는 리셋(자녀 1명당 한도). 첫째·둘째 구분 없이 자녀별로 각각 지급.</li><li>임신 중 육아휴직도 지급 대상(2008. 1. 1. 이후).</li><li>분할 사용 시 30일 미만 조각 기간도, 같은 자녀 휴직기간을 합산해 30일 이상이면 지급대상 기간에 포함(2021. 1. 1.~).</li></ul>
+<p>업무지침 사례(그대로):</p>
+<blockquote><p>같은 자녀에 대해 '23.4.1.~'23.8.31. 5개월 휴직 후 복직, 다시 '24.2.1.~'24.12.31. 11개월 휴직(총 1년 4개월) → <strong>'23.4.1.~8.31.(5개월) + '24.2.1.~8.31.(7개월) = 12개월분만 지급</strong></p></blockquote>
+<h3 id="1-6-지급시기-지급방법-업무지침-ⅱ-4-라">1-6. 지급시기·지급방법 (업무지침 Ⅱ.4.라.)</h3>
+<ul><li><strong>지급시기: 매월 보수지급일</strong></li><li><strong>월 중 휴직 시작/종료 시 일할계산</strong>(휴직발령일 기준). 업무지침 예: '24.1.4.~1.31. 휴직 → <code>육아휴직수당 x 28/31</code></li><li>예외 — <strong>13~18개월째분의 일시불 지급</strong>: '부모 모두 각각 3개월 이상 사용' 특례로 13개월째 이후분을 받는 경우, 요건 충족 사실을 증빙해야 하므로 <strong>요건 충족 시점의 다음 달 보수지급일에 합산 일시불</strong> 지급.</li></ul>
+<p>  &gt; 업무지침 예: 공무원이 '24.4.1.~'25.9.30. 18개월 휴직 + 배우자가 '25.10.1.~'25.12.31. 3개월 휴직 → '24.4.1.~'25.3.31.은 매월 보수지급일 지급, <strong>'25.4.1.~'25.9.30.분은 요건 충족일('25.12.31.)의 다음 달 보수지급일에 합산 일시불</strong></p>
+<h3 id="1-7-사후지급분-복직-후-지급액-15-2025-1-1-부로-폐지">1-7. 사후지급분(복직 후 지급액 15%) — <strong>2025. 1. 1.부로 폐지</strong></h3>
+<ul><li>종전: 육아휴직수당의 <strong>85%만 매월 지급</strong>, 나머지 <strong>15%는 복직 후 6개월 이상 계속 근무 시 7개월째 보수지급일에 일시불</strong>.</li><li>현행: 제11조의3 <strong>제3항·제4항이 삭제</strong>되어 사후지급 규정 없음 → 전액 매월 지급.</li><li><strong>경과조치</strong> — 부칙(대통령령 제35182호, 2025. 1. 3.) 제6조:</li></ul>
+<p>  &gt; "2025년 1월 1일 전에 육아휴직을 한 공무원의 <strong>2025년 1월 1일 전의 육아휴직기간에 대한</strong> 육아휴직수당의 지급 방법에 관하여는 제11조의3제3항 및 제4항의 개정규정에도 불구하고 <strong>종전의 규정에 따른다.</strong>"</p>
+<p>  → 2025. 1. 1. <strong>전 기간분으로 이미 적립된 15%는 종전대로</strong> 복직 후 6개월 이상 계속 근무 시 7개월째 보수지급일에 지급. 소급 일괄지급은 없음.</p>
+<ul><li>같은 부칙 제3조: 제11조의3제1항·제2항·제7항 개정규정은 <strong>2025년 1월 1일 이후의 육아휴직기간에 대한 육아휴직수당부터 적용</strong> → 휴직 시작일이 아니라 <strong>기간 기준</strong>으로 신·구 규정이 갈림(2024년에 시작해 2025년에 걸친 휴직은 기간을 쪼개 계산).</li><li>같은 부칙 제5조: 18개월 특례 대상자가 2025. 1. 1. 전에 이미 육아휴직/시간선택제전환 근무를 한 경우, <strong>합산 기간이 18개월 미만일 때만</strong> 지급대상이며 지급기간은 <code>18개월 − 2025. 1. 1. 전 합산기간</code>.</li></ul>
+<h3 id="1-8-공무원-vs-민간-고용보험-비교-안내용">1-8. 공무원 vs 민간(고용보험) 비교 — 안내용</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>항목</th><th>공무원</th><th>일반 근로자(고용보험)</th></tr></thead>
+<tbody><tr><td>근거</td><td>공무원수당규정 제11조의3</td><td>고용보험법령(고용센터 지급)</td></tr><tr><td>기준 보수</td><td>월봉급액(호봉 기준)</td><td>통상임금</td></tr><tr><td>1~3개월</td><td>100% / 상한 250만원</td><td>100% / 상한 250만원</td></tr><tr><td>4~6개월</td><td>100% / 상한 200만원</td><td>100% / 상한 200만원</td></tr><tr><td>7개월~</td><td>80% / 상한 160만원</td><td>80% / 상한 160만원</td></tr><tr><td>하한</td><td>70만원</td><td>(별도 확인 필요)</td></tr><tr><td>최대 지급기간</td><td>12개월(특례 18개월)</td><td>최대 1년 6개월</td></tr><tr><td>피보험단위기간 요건</td><td>없음</td><td>육아휴직 개시 전 통산 180일 이상</td></tr><tr><td>신청</td><td>소속기관 급여 담당, 매월 보수지급일 자동 지급</td><td>고용센터에 월 단위 사후 신청</td></tr></tbody>
+</table></div>
+<p>→ <strong>확인 필요 #11</strong>: 부모 특례 구간 상한이 두 제도 간 다를 가능성.</p>
+<hr>
+<h2 id="2-상여금-성격-수당-육아휴직-중-취급">2. 상여금 성격 수당 — 육아휴직 중 취급</h2>
+<h3 id="2-0-결론-요약표">2-0. 결론 요약표</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>수당</th><th>지급 시기</th><th>육아휴직 중</th><th>근거</th></tr></thead>
+<tbody><tr><td><strong>육아휴직수당</strong></td><td>매월 보수지급일</td><td><strong>지급</strong></td><td>수당규정 제11조의3</td></tr><tr><td><strong>정근수당</strong></td><td>매년 <strong>1월·7월</strong> 보수지급일</td><td>기준일(1/1·7/1)에 휴직 중이면 <strong>미지급(0원)</strong>. 복직한 반기에는 <strong>실근무 월수 비례 지급</strong></td><td>수당규정 제7조제1항·제2항, 업무지침</td></tr><tr><td><strong>정근수당 가산금</strong></td><td><strong>매월</strong> 보수지급일</td><td><strong>미지급</strong></td><td>업무지침 제7장 Ⅷ.라.8)</td></tr><tr><td><strong>명절휴가비</strong></td><td>설날·추석(전후 15일 내 기관장 지정일)</td><td><strong>미지급</strong></td><td>수당규정 제18조의3, 업무지침</td></tr><tr><td>가족수당·정액급식비·직급보조비 등 기타 수당</td><td>—</td><td><strong>미지급</strong></td><td>업무지침 Ⅷ.라.8)</td></tr></tbody>
+</table></div>
+<blockquote><p>결정적 근거 — 「공무원보수 등의 업무지침」 제7장 Ⅷ. 특수한 경우의 수당 지급, 라. 휴직, <strong>8) 육아휴직한 경우</strong>: <strong>"육아휴직수당을 지급하고, 기타 수당 등은 지급하지 아니한다. 다만, 복직 후 정근수당 지급 시 휴직기간에 대하여 별도의 감액을 하지 아니한다."</strong></p><p>전제 — 「공무원보수규정」 제28조제4항: 제1항·제2항에 규정되지 않은 휴직(= 육아휴직)은 <strong>봉급을 지급하지 아니한다</strong> → <strong>육아휴직은 무급</strong>.</p></blockquote>
+<h3 id="2-1-정근수당-수당규정-제7조제1항-제2항-별표-2">2-1. 정근수당 (수당규정 제7조제1항·제2항, 별표 2)</h3>
+<p><strong>(a) 지급 요건 — 기준일 요건이 1차 관문</strong></p>
+<ul><li>1월분: <strong>1월 1일 현재</strong> 공무원 신분 보유 + <strong>봉급이 지급되는 사람</strong> 중, 지급대상기간(전년 7/1~12/31) 중 1개월 이상 봉급이 지급된 사람(봉급 일부 지급자 포함)</li><li>7월분: <strong>7월 1일 현재</strong> 공무원 신분 보유 + 봉급이 지급되는 사람 중, 지급대상기간(당해 1/1~6/30) 중 1개월 이상 봉급이 지급된 사람</li><li>육아휴직은 무급이므로 <strong>기준일에 휴직 중이면 그 회차는 0원</strong>.</li><ul><li>업무지침 예시(가족돌봄휴직, 동일 논리): "가족돌봄휴직의 경우 신분은 보유하나 <strong>7월 1일 현재 봉급이 미지급되므로 정근수당은 지급하지 않음</strong>"</li></ul><li>"봉급의 일부가 지급된 공무원"이란 휴직(질병·외국유학)·직위해제·결근 등으로 <strong>봉급이 감액되어 지급된</strong> 공무원을 말하며, 무급인 육아휴직자는 해당하지 않음.</li></ul>
+<p><strong>(b) 지급률 — 별표 2 제1호(개정 2025. 1. 3.)</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>근무연수</th><th>지급액</th><th>근무연수</th><th>지급액</th></tr></thead>
+<tbody><tr><td>2년 미만</td><td>월봉급액의 <strong>10%</strong></td><td>8년 미만</td><td>월봉급액의 <strong>35%</strong></td></tr><tr><td>5년 미만</td><td>월봉급액의 <strong>20%</strong></td><td>9년 미만</td><td>월봉급액의 <strong>40%</strong></td></tr><tr><td>6년 미만</td><td>월봉급액의 <strong>25%</strong></td><td>10년 미만</td><td>월봉급액의 <strong>45%</strong></td></tr><tr><td>7년 미만</td><td>월봉급액의 <strong>30%</strong></td><td>10년 이상</td><td>월봉급액의 <strong>50%</strong></td></tr></tbody>
+</table></div>
+<ul><li>여기서 "월봉급액"은 <strong>1월 1일 및 7월 1일 현재</strong> 봉급표상 월봉급액(별표 2 비고 가).</li><li>기준일 전후 승진·강임·승급 시: <strong>기준일(1/1, 7/1) 당시의 직급·호봉</strong> 기준(업무지침).</li><li>※ 1년 미만·3년 미만·4년 미만 행이 표에 없음 → <strong>확인 필요 #2</strong>.</li></ul>
+<p><strong>(c) 비례 감액 — 휴직자 계산식 (제7조제2항)</strong></p>
+<pre class="code"><code>지급금액 = 정근수당액 x (지급대상기간 중 실제 근무한 기간(개월) / 6)
+   - 실제 근무한 기간 계산 시 15일 이상은 1개월로, 15일 미만은 계산하지 않음</code></pre>
+<p><strong>"실제 근무한 기간"으로 간주되는 육아휴직 기간</strong> = 「공무원보수규정」 제15조제6호에 따라 <strong>승급기간에 산입되는 육아휴직 기간</strong>(제7조제2항 괄호에서 제15조제1호·제4호·제5호·제6호를 실근무로 간주):</p>
+<div class="tablewrap"><table>
+<thead><tr><th>구분</th><th>승급기간 산입 = 실근무 간주 범위</th></tr></thead>
+<tbody><tr><td>첫째·둘째 자녀</td><td>자녀 1명당 <strong>최초 1년</strong></td></tr><tr><td>첫째·둘째 자녀 + 수당규정 제11조의3제7항 해당(부모 모두 각각 3개월 이상 / 한부모 / 중증장애 자녀)</td><td><strong>최초 1년 6개월</strong></td></tr><tr><td>셋째 이후 자녀</td><td><strong>전 기간</strong>(자녀당 최대 3년)</td></tr></tbody>
+</table></div>
+<p><strong>업무지침 예시(그대로 인용)</strong></p>
+<ul><li><code>2024.6.1.~2026.5.31. 첫째 자녀 육아휴직 → 2026.6.1. 복직</code></li></ul>
+<p>  → 최초 1년('24.6.1.~'25.5.31.)만 근무연수 산입, 연장기간 1년('25.6.1.~'26.5.31.)은 미산입이며 실근무로 보지 않음   → <strong>2026년 7월 정근수당은 지급대상기간 중 2026년 6월분 1개월만 인정하여 1/6 지급</strong></p>
+<ul><li><code>2024.6.1.~2026.5.31. 셋째 자녀 육아휴직 → 2026.6.1. 복직</code></li></ul>
+<p>  → 전 기간 산입, '26.1~5월 휴직기간도 실근무에 포함 → <strong>2026년 7월 정근수당 전액 지급</strong></p>
+<blockquote><p>지침의 "별도의 감액을 하지 아니한다"는 <strong>승급기간에 산입되는 육아휴직 기간</strong>에 대한 것이며, 한도를 넘는 초과 휴직기간은 실근무로 보지 않아 비례 감액된다. 두 문장이 충돌하는 것처럼 보이지만 지침 자체의 예시로 해소된다.</p></blockquote>
+<h3 id="2-2-정근수당-가산금-수당규정-제7조제3항-별표-2-제2호">2-2. 정근수당 가산금 (수당규정 제7조제3항, 별표 2 제2호)</h3>
+<p><strong>매월</strong> 보수지급일에 정액 지급.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>근무연수</th><th>전 공무원(군인 제외)</th><th>군인(하사 이상)</th></tr></thead>
+<tbody><tr><td>5년 미만</td><td>30,000원</td><td>30,000원</td></tr><tr><td>5년 이상 7년 미만</td><td>50,000원</td><td>40,000원</td></tr><tr><td>7년 이상 10년 미만</td><td>50,000원</td><td>50,000원</td></tr><tr><td>10년 이상 15년 미만</td><td>60,000원</td><td>60,000원</td></tr><tr><td>15년 이상 20년 미만</td><td>80,000원</td><td>80,000원</td></tr><tr><td>20년 이상</td><td>100,000원</td><td>100,000원</td></tr></tbody>
+</table></div>
+<p><strong>추가 가산금</strong>: 근무연수 20년 이상 25년 미만 <strong>+월 10,000원</strong>, 25년 이상 <strong>+월 30,000원</strong> <strong>제외</strong>: 차관급 이상의 월봉급액을 받는 공무원(군인 제외), 의무복무기간 3년 이하인 군인</p>
+<ul><li>근무연수 계산 기준일: <strong>매달 1일</strong>(제7조제4항). 예: 2026. 2. 2.에 근무연수 5년 도달 → <strong>2026년 3월분부터</strong> 50,000원.</li><li><strong>육아휴직 중에는 미지급</strong>(업무지침 Ⅷ.라.8) "기타 수당 등은 지급하지 아니한다").</li><ul><li>질병휴직·유학휴직처럼 <strong>봉급이 감액 지급되는</strong> 경우에만 별표 4에 따라 감액 지급되며, 무급인 육아휴직은 별표 4의 감액란에 대응하는 구간이 없음 → <strong>확인 필요 #3</strong></li></ul><li>월 중 휴직/복직 시 일할계산(업무지침 Ⅱ.2-1.라. 사례: <code>가산금 x 일수/30</code>).</li></ul>
+<h3 id="2-3-명절휴가비-수당규정-제18조의3">2-3. 명절휴가비 (수당규정 제18조의3)</h3>
+<ul><li><strong>지급기준일</strong>: 설날 및 추석날 <strong>당일</strong></li><li><strong>지급액</strong>: 지급기준일 현재 <strong>월봉급액 x 60%</strong></li><ul><li>"월봉급액"은 「공무원보수규정」 봉급표상 월봉급액. 징계 감봉 중이면 <strong>감액 전</strong> 월봉급액 기준(강등은 강등 후 기준).</li><li>지급기준일 현재의 <strong>직급·호봉</strong> 기준(월 중 승진 시 차액 정산).</li></ul><li><strong>지급시기</strong>: 보수지급일 또는 지급기준일 <strong>전후 15일 이내</strong>에 각 기관장이 정하는 날 → <strong>기관별 상이</strong></li><li><strong>육아휴직 중 미지급</strong>(업무지침 Ⅰ.2.라./예시):</li></ul>
+<p>  &gt; "명절휴가비는 지급기준일 현재 재직 중인 공무원에게 지급하는 것이므로 출산휴가 중인 경우에는 지급하나 <strong>육아휴직 중인 경우에는 지급되지 않음</strong>"   &gt; "공무상 질병 또는 부상으로 인한 휴직을 제외한 그 밖의 휴직 및 직위해제, 정직 기간에 지급기준일이 포함될 경우: <strong>지급하지 않음</strong>"</p>
+<ul><li>지급기준일 하루 기준으로 전액/0원이 갈리므로, 계산기에서 <strong>휴직 시작일·복직일과 명절 날짜의 선후관계</strong>를 반드시 경고.</li></ul>
+<p><strong>명절 날짜(지급기준일)</strong> — ※ 2027년 이후는 확인 필요 #9</p>
+<div class="tablewrap"><table>
+<thead><tr><th>연도</th><th>설날</th><th>추석</th></tr></thead>
+<tbody><tr><td>2026</td><td>2/17</td><td>9/25</td></tr><tr><td>2027</td><td>2/7</td><td>9/15</td></tr><tr><td>2028</td><td>1/27</td><td>10/3</td></tr></tbody>
+</table></div>
+<p>(2026년 추석 9/25는 업무지침 예시 "추석이 9월 25일이라면"과 정합)</p>
+<hr>
+<h2 id="3-호봉-승급-경력-인정">3. 호봉 승급 · 경력 인정</h2>
+<h3 id="3-1-호봉-승급-공무원보수규정-제13조-제14조-제15조">3-1. 호봉 승급 (공무원보수규정 제13조·제14조·제15조)</h3>
+<ul><li>승급기간: <strong>1년</strong>(제13조제1항). 호봉은 <strong>매달 1일자로 승급</strong>(제13조제3항).</li><li>휴직기간은 원칙적으로 승급제한 기간이나, <strong>제15조제6호</strong>로 육아휴직 기간을 승급기간에 산입:</li></ul>
+<p>  &gt; "「국가공무원법」 제71조제2항제4호 … 사유로 휴직한 경우 그 휴직기간. 다만, 자녀 1명에 대한 총 휴직기간이 1년을 넘는 경우에는 <strong>최초의 1년</strong>(「공무원수당 등에 관한 규정」 제11조의3제7항 각 호의 어느 하나에 해당하는 경우에는 <strong>최초의 1년 6개월</strong>)만 산입하되, <strong>셋째 이후 자녀에 대한 휴직기간은 전 기간</strong>을 산입한다."</p>
+<ul><li><strong>산입 시점은 복직일</strong>(업무지침: "복직하면 그 휴직기간을 근무연수에 산입").</li><li>18개월 특례 요건이 복직일 전에 발생한 경우, 그 <strong>사유 발생 시점</strong>(예: 배우자 육아휴직이 3개월을 경과한 날)을 기준으로 산입(업무지침).</li><li>2025. 1. 1. 전 사용분은 부칙(제35181호) 제4조에 따라 별도 처리(종전 1년 초과분 미산입분 제외) → 과거 휴직 이력 입력 필요.</li><li>복직 시 호봉 재획정은 별도 사유가 아니며, 복직일에 승급기간 산입분을 반영(업무지침).</li></ul>
+<h3 id="3-2-승진-경력-공무원임용령-제31조제2항-상여금에는-직접-영향-없음-안내용">3-2. 승진 경력 (공무원임용령 제31조제2항) — 상여금에는 직접 영향 없음, 안내용</h3>
+<ul><li>2025년 1월 시행 개정으로 <strong>대상 자녀와 관계없이 육아휴직 전 기간(자녀당 최대 3년)</strong> 이 승진소요최저연수에 산입. 시행일 전 사용분도 <strong>현 직급에서 사용한 것이면 소급 인정</strong>.</li><li><strong>주의</strong>: 승진 경력 인정(공무원임용령)과 호봉 승급기간 산입(공무원보수규정 제15조제6호)은 <strong>범위가 다르다.</strong> 정근수당·호봉·봉급에 영향을 주는 것은 후자(최초 1년 / 1년 6개월 / 셋째 이후 전 기간)이다.</li></ul>
+<p>  → 사용자가 "육아휴직 전 기간 인정" 뉴스를 보고 "호봉도 전 기간 올라간다"고 오해할 수 있으므로 <strong>계산기에서 구분 설명 필수</strong>.</p>
+<h3 id="3-3-육아휴직-자체의-요건-참고">3-3. 육아휴직 자체의 요건 (참고)</h3>
+<ul><li>사유: 만 12세 이하(취학 중인 경우 초등학교 6학년 이하) 자녀를 양육하기 위하여 필요하거나, 여성공무원이 임신 또는 출산하게 된 때(친생자·양자 포함)</li><li>기간: 자녀 1명당 <strong>3년 이내</strong>(휴직기간 자체. 수당 지급기간 12/18개월과 별개)</li><li>휴직 중 봉급: <strong>미지급</strong>(공무원보수규정 제28조제4항)</li></ul>
+<hr>
+<h2 id="4-계산-로직-개발용-의사코드">4. 계산 로직 (개발용 의사코드)</h2>
+<h3 id="4-1-입력-데이터-모델">4-1. 입력 데이터 모델</h3>
+<pre class="code" data-lang="ts"><code>type Rank = { series: string; grade: string; step: number };   // 직종/계급/호봉
+
+interface Input {
+  // 신분·보수체계
+  serviceType: 'national' | 'local' | 'education';
+  payScheme: 'step' | 'annual_performance' | 'annual_job_performance';
+  rank?: Rank;                      // 호봉제
+  monthlyBasePayManual?: number;    // 봉급표 미적용 시 직접 입력
+  annualMonthlyPay?: number;        // 연봉제: 성과연봉 제외 연봉월액
+  annualRatio?: 0.78 | 0.84;        // 확인 필요 #6
+
+  // 휴직
+  leaveSegments: { start: Date; end: Date }[];   // 분할 구간(최대 4~6)
+  priorPaidMonths: number;          // 같은 자녀에 대해 이미 수당을 받은 개월 수
+  priorReducedHoursMonths: number;  // 육아기 단축수당 수령 개월 수(한도 합산)
+  hasPre2025Leave: boolean;         // 2025-01-01 이전 육아휴직 이력
+
+  // 자녀·특례
+  childOrder: 1 | 2 | 3;            // 3 = 셋째 이후
+  spouseTookLeave: boolean;
+  spouseLeaveMonths: number;        // 같은 자녀 기준
+  isSecondLeaveTaker: boolean;      // 내가 두 번째 휴직자인가
+  sameStartDateAsSpouse: boolean;
+  bothArePublicServants: boolean;
+  isSingleParent: boolean;          // 한부모가족지원법상 모/부
+  hasSevereDisabledChild: boolean;
+
+  // 상여금 계산용
+  serviceYearsAtLeaveStart: number; // 근무연수(년)
+  appointmentDate?: Date;
+  agencyPayday?: number;            // 기관 보수지급일(선택)
+}</code></pre>
+<h3 id="4-2-월봉급액-b">4-2. 월봉급액 B</h3>
+<pre class="code"><code>function baseMonthlyPay(input):
+    if payScheme == 'step':
+        B = payTable.lookup(series, grade, step, asOf = leaveStartDate)   # 데이터 필요(확인 필요 #1)
+    else:
+        B = annualMonthlyPay * annualRatio      # 0.78 또는 0.84
+    return B       # 휴직 전 기간 고정</code></pre>
+<h3 id="4-3-수당-지급-한도-개월-수-n">4-3. 수당 지급 한도 개월 수 N</h3>
+<pre class="code"><code>function allowanceCapMonths(input):
+    if isSingleParent or hasSevereDisabledChild:          return 18
+    if spouseTookLeave and spouseLeaveMonths &gt;= 3
+       and myLeaveTotalMonths &gt;= 3:                       return 18
+    return 12
+
+# 주의 1: 18개월 특례는 '부모가 모두 각각 3개월 이상' 요건 -&gt; 내 휴직도 3개월 이상이어야 함
+# 주의 2: 한도는 육아휴직수당 + 육아기 단축수당 합산 기준
+remaining = N - priorPaidMonths - priorReducedHoursMonths</code></pre>
+<h3 id="4-4-월별-육아휴직수당">4-4. 월별 육아휴직수당</h3>
+<pre class="code"><code>function monthlyAllowance(m, B, input):     # m = 휴직기간 기준 '개월째'
+    if m &gt; remaining: return 0              # 한도 초과분은 무급 휴직
+
+    if input.isSecondLeaveTaker and input.spouseTookLeave:
+        if m &lt;= 6:
+            rate = 1.00
+            cap  = [2_500_000, 2_500_000, 3_000_000,
+                    3_500_000, 4_000_000, 4_500_000][m-1]
+        else:
+            rate = 0.80; cap = 1_600_000
+    elif input.isSingleParent:
+        if   m &lt;= 3: rate = 1.00; cap = 3_000_000
+        elif m &lt;= 6: rate = 1.00; cap = 2_000_000
+        else:        rate = 0.80; cap = 1_600_000
+    else:
+        if   m &lt;= 3: rate = 1.00; cap = 2_500_000
+        elif m &lt;= 6: rate = 1.00; cap = 2_000_000
+        else:        rate = 0.80; cap = 1_600_000
+
+    pay = min(B * rate, cap)
+    pay = max(pay, 700_000)
+    return pay
+
+# 월 중 시작/종료: pay * (해당 월 휴직일수 / 해당 월 총일수)로 일할계산
+# (업무지침 예: '24.1.4.~1.31. 휴직 -&gt; 수당 x 28/31)</code></pre>
+<h3 id="4-5-지급-스케줄-일시불-분기">4-5. 지급 스케줄 (일시불 분기)</h3>
+<pre class="code"><code>for each month in leave timeline:
+    if m &lt;= 12:
+        payout = { date: 해당 월 보수지급일, type: 'monthly' }
+    else:   # 13~18개월째 (부모 모두 각각 3개월 이상 특례)
+        요건충족일 = 배우자 육아휴직 누계가 3개월에 도달한 날
+        payout = { date: (요건충족일이 속한 달의 다음 달) 보수지급일,
+                   type: 'lumpsum' }   # 해당 구간 합산 일시불</code></pre>
+<h3 id="4-6-정근수당">4-6. 정근수당</h3>
+<pre class="code"><code>function jeongeunAllowance(year, half, input):   # half in {Jan, Jul}
+    refDate = (half == Jan) ? Date(year, 1, 1) : Date(year, 7, 1)
+    period  = (half == Jan) ? [Date(year-1, 7, 1), Date(year-1, 12, 31)]
+                            : [Date(year, 1, 1),   Date(year, 6, 30)]
+
+    if isOnUnpaidLeave(refDate):        # 육아휴직 중
+        return { amount: 0, reason: '기준일 현재 봉급 미지급(육아휴직 중)' }
+
+    B_ref = payTable.lookup(rankAt(refDate))            # 기준일 현재 월봉급액
+    rate  = jeongeunRate(serviceYearsAt(refDate))       # 별표 2 제1호
+
+    workedDays = 0
+    for each day-block in period:
+        if 실제 근무:                                   workedDays += len
+        elif 육아휴직 and 승급기간 산입 범위 내:          workedDays += len   # 실근무 간주
+        else:                                           skip
+
+    workedMonths = monthsByRule(workedDays)   # 15일 이상 -&gt; 1개월, 15일 미만 -&gt; 버림
+
+    return B_ref * rate * min(workedMonths, 6) / 6</code></pre>
+<p><code>승급기간 산입 범위</code> 판정:</p>
+<pre class="code"><code>limit = (childOrder &gt;= 3)               ? Infinity
+      : qualifiesFor18MonthException    ? 18개월
+      :                                  12개월
+# 같은 자녀의 총 육아휴직기간을 시작일부터 누적하여 limit 이내인 부분만 산입
+# 2025-01-01 이전 사용분은 부칙(제35181호) 제4조에 따른 별도 처리 필요</code></pre>
+<h3 id="4-7-정근수당-가산금">4-7. 정근수당 가산금</h3>
+<pre class="code"><code>function jeongeunBonus(month, input):
+    if isOnUnpaidLeave(month 1일): return 0        # 육아휴직 중 미지급
+    y = serviceYearsAt(month 1일)                  # 기준일: 매달 1일
+    base  = y &lt;  5 ?  30_000
+          : y &lt; 10 ?  50_000
+          : y &lt; 15 ?  60_000
+          : y &lt; 20 ?  80_000
+          :          100_000
+    extra = (20 &lt;= y and y &lt; 25) ? 10_000 : (y &gt;= 25 ? 30_000 : 0)
+    return base + extra
+    # 월 중 휴직/복직 시 일할계산: (base + extra) x 일수/30</code></pre>
+<h3 id="4-8-명절휴가비">4-8. 명절휴가비</h3>
+<pre class="code"><code>function holidayBonus(refDate /* 설날 또는 추석 당일 */, input):
+    if isOnLeave(refDate):
+        return { amount: 0, reason: '지급기준일 현재 육아휴직 중' }
+    return payTable.lookup(rankAt(refDate)) * 0.60
+    # 실지급일은 '보수지급일 또는 지급기준일 전후 15일 이내 기관장 지정일' -&gt; 범위로 표시</code></pre>
+<h3 id="4-9-사후지급분-2025-1-1-전-휴직기간-보유자만">4-9. 사후지급분 (2025. 1. 1. 전 휴직기간 보유자만)</h3>
+<pre class="code"><code>if input.hasPre2025Leave:
+    deferred = sum( 해당 기간 월별 육아휴직수당_종전규정 x 0.15 )
+    지급시점 = 복직 후 6개월 이상 계속 근무 시 7개월째 보수지급일
+# 종전 규정의 연도별 지급률·상한 테이블 필요 -&gt; 확인 필요 #4</code></pre>
+<h3 id="4-10-회귀-테스트-픽스처-업무지침-예시-그대로-사용">4-10. 회귀 테스트 픽스처 (업무지침 예시 그대로 사용)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>케이스</th><th>기대 결과</th></tr></thead>
+<tbody><tr><td>T1</td><td>'23.4.1.~8.31.(5개월) + '24.2.1.~12.31.(11개월), 같은 자녀</td><td>수당 지급기간 12개월('23.4~8 + '24.2~8)</td></tr><tr><td>T2</td><td>공무원 '24.1.1.~'25.9.30.(21개월) + 배우자 '24.1.1.~3.31.(3개월)</td><td>'24.1.1.~'25.6.30. 18개월분 지급</td></tr><tr><td>T3</td><td>공무원 '23.7.1.~'25.6.30.(2년) + 배우자 '24.10.1.~12.31.(3개월)</td><td>'23.7.1.~'24.6.30. 12개월분만 지급(제도 도입 전 18개월 이상 사용)</td></tr><tr><td>T4</td><td>2024.6.1.~2026.5.31. 첫째 자녀 휴직, 2026.6.1. 복직</td><td>2026년 7월 정근수당 = 정근수당액 x 1/6</td></tr><tr><td>T5</td><td>2024.6.1.~2026.5.31. 셋째 자녀 휴직, 2026.6.1. 복직</td><td>2026년 7월 정근수당 전액</td></tr><tr><td>T6</td><td>'24.1.4.~'24.12.31. 휴직</td><td>'24.1.1.~1.3. 정상 보수, '24.1.4.~1.31. 수당 x 28/31</td></tr><tr><td>T7</td><td>공무원 '24.4.1.~'25.9.30.(18개월) + 배우자 '25.10.1.~12.31.</td><td>13~18개월째분은 '26.1월 보수지급일 일시불</td></tr></tbody>
+</table></div>
+<hr>
+<h2 id="5-입력값-출력값-설계">5. 입력값 / 출력값 설계</h2>
+<h3 id="5-1-입력-3단계-위저드">5-1. 입력 (3단계 위저드)</h3>
+<p><strong>STEP 1 — 기본 정보</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>필드</th><th>형식</th><th>비고</th></tr></thead>
+<tbody><tr><td>신분</td><td>라디오: 국가 / 지방 / 교육</td><td>교육은 근무연수 산정 로직 상이(확인 필요 #5)</td></tr><tr><td>보수체계</td><td>라디오: 호봉제 / 연봉제</td><td>연봉제 선택 시 78%·84% 분기 질문</td></tr><tr><td>직종·계급·호봉</td><td>드롭다운 3단</td><td>봉급표 자동 조회</td></tr><tr><td>월봉급액 직접 입력</td><td>숫자(선택)</td><td>봉급표가 맞지 않을 때 수동 override</td></tr><tr><td>임용일 또는 현재 근무연수</td><td>날짜 / 숫자</td><td>정근수당·가산금 산정용</td></tr><tr><td>소속기관 보수지급일</td><td>숫자(선택, 기본 "미지정")</td><td>타임라인 날짜 표기용</td></tr></tbody>
+</table></div>
+<p><strong>STEP 2 — 휴직 정보</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>필드</th><th>형식</th><th>비고</th></tr></thead>
+<tbody><tr><td>휴직 구간</td><td>반복 입력 테이블(최대 6회): 시작일 / 종료일 → 개월·일 자동 계산</td><td>참고 사이트의 분할 입력 UX 채택</td></tr><tr><td>복직 예정일</td><td>날짜(자동계산 + 수정 가능)</td><td></td></tr><tr><td>같은 자녀에 대해 이미 받은 육아휴직수당 개월 수</td><td>숫자</td><td>한도 소진분</td></tr><tr><td>같은 자녀에 대한 육아기 단축수당 수령 개월 수</td><td>숫자</td><td>한도 합산</td></tr><tr><td>2025. 1. 1. 이전 육아휴직 사용 여부</td><td>체크</td><td>사후지급분·승급 산입 분기</td></tr></tbody>
+</table></div>
+<p><strong>STEP 3 — 자녀·특례 정보</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>필드</th><th>형식</th><th>비고</th></tr></thead>
+<tbody><tr><td>자녀 출생순위</td><td>라디오: 첫째 / 둘째 / 셋째 이후</td><td>승급·정근수당 산입 범위 결정</td></tr><tr><td>배우자 육아휴직 사용 여부</td><td>라디오</td><td></td></tr><tr><td>배우자 육아휴직 기간(같은 자녀)</td><td>숫자(개월)</td><td>3개월 이상 → 18개월 특례</td></tr><tr><td>내가 두 번째 휴직자인가</td><td>라디오</td><td>6+6형 상한 적용</td></tr><tr><td>배우자와 같은 날 시작</td><td>체크</td><td>부부공무원이면 1인만 수령</td></tr><tr><td>배우자가 공무원인가</td><td>라디오</td><td>증빙 안내 분기</td></tr><tr><td>한부모가족 여부</td><td>라디오</td><td>상한 300만원 특례</td></tr><tr><td>중증장애 자녀 여부</td><td>체크</td><td>18개월 특례</td></tr></tbody>
+</table></div>
+<h3 id="5-2-출력">5-2. 출력</h3>
+<p><strong>(1) 요약 카드(상단 4개)</strong></p>
+<ul><li>휴직 중 총 수령액(육아휴직수당 합계)</li><li>월평균 수령액</li><li>상한 적용으로 깎인 금액 = Σ(B x rate − 실지급액)</li><li>복직 후 추가 수령 예정액(사후지급분 + 복직 후 첫 정근수당)</li></ul>
+<p><strong>(2) 월별 타임라인(핵심 표)</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>연월</th><th>휴직 n개월째</th><th>상태</th><th>육아휴직수당</th><th>정근수당</th><th>가산금</th><th>명절휴가비</th><th>월 합계</th><th>비고</th></tr></thead>
+<tbody><tr><td>2027-03</td><td>1</td><td>휴직</td><td>2,500,000 (상한)</td><td>—</td><td>—</td><td>—</td><td>2,500,000</td><td>월 중 시작 시 일할계산</td></tr><tr><td>2027-07</td><td>5</td><td>휴직</td><td>2,000,000 (상한)</td><td><strong>0</strong></td><td>—</td><td>—</td><td>2,000,000</td><td>7/1 현재 휴직 → 정근수당 미지급</td></tr><tr><td>2027-09</td><td>7</td><td>휴직</td><td>1,600,000 (상한)</td><td>—</td><td>—</td><td><strong>0</strong></td><td>1,600,000</td><td>추석(9/15) 휴직 중 → 미지급</td></tr></tbody>
+</table></div>
+<ul><li>각 셀에 근거 조문 툴팁(예: "수당규정 제11조의3제1항제2호 — 4~6개월째 상한 200만원")</li><li>상한·하한이 적용된 행은 배지로 표시</li><li>금액은 모두 '세전(수당 총액)'임을 명시(기여금·건강보험 등 공제 전)</li></ul>
+<p><strong>(3) 상여금 지급일 캘린더</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>지급 항목</th><th>지급기준일 / 지급월</th><th>예상 금액</th><th>지급 여부</th><th>사유</th></tr></thead>
+<tbody><tr><td>정근수당(7월분)</td><td>2027-07-01 기준</td><td>0원</td><td>✕ 미지급</td><td>기준일 현재 육아휴직(무급)</td></tr><tr><td>명절휴가비(추석)</td><td>2027-09-15</td><td>0원</td><td>✕ 미지급</td><td>지급기준일 현재 육아휴직</td></tr><tr><td>정근수당(1월분)</td><td>2028-01-01 기준</td><td>○○○원</td><td>△ 비례지급</td><td>지급대상기간 중 실근무 n개월 → n/6</td></tr><tr><td>정근수당 가산금</td><td>매월</td><td>휴직 중 0원 → 복직 월부터 ○○,000원</td><td>△</td><td>휴직 중 미지급, 복직 월 일할계산</td></tr></tbody>
+</table></div>
+<ul><li>명절휴가비 행에는 <strong>"실제 입금일은 기관별로 지급기준일 전후 15일 이내 기관장이 정하는 날"</strong> 주석 고정 노출</li></ul>
+<p><strong>(4) 복직 후 섹션</strong></p>
+<ul><li>사후지급분(해당자만): 금액 + "복직 후 6개월 이상 계속 근무 시 7개월째 보수지급일" 예상일</li><li>복직 후 첫 정근수당: 계산 내역 전개(실근무 개월 수 산정 과정 → n/6)</li><li>호봉 승급 시점: 승급기간 산입분 반영 후 다음 승급 예정일(매달 1일)</li><li>승진 경력 인정: "육아휴직 전 기간(자녀당 최대 3년) 산입(공무원임용령 제31조제2항)" — <strong>호봉 승급과는 범위가 다름</strong> 설명 박스</li></ul>
+<p><strong>(5) 근거/출처 패널(접이식)</strong></p>
+<ul><li>적용된 조문·별표·업무지침 조항 전문 인용 + 원문 링크</li><li>"조사 기준일 / 적용 법령 시행일" 명시</li></ul>
+<h3 id="5-3-경계-조건-경고-ui에서-반드시-표시">5-3. 경계 조건 경고 (UI에서 반드시 표시)</h3>
+<ol><li>휴직 시작일·복직일이 <strong>1월 1일·7월 1일</strong>과 며칠 차이인지 → 정근수당 전액/0원이 갈림</li><li>휴직 기간에 <strong>설날·추석 당일</strong>이 포함되는지 → 명절휴가비 전액/0원</li><li>수당 지급 한도(12/18개월) <strong>소진 시점</strong> → 그 이후는 무급 휴직</li><li>18개월 특례는 <strong>부모가 각각 3개월 이상</strong> 사용해야 성립(내 휴직만 길어도 안 됨)</li><li>부부공무원이 <strong>같은 날</strong> 시작하면 6+6형 수당은 1인만 수령(동의서 필요)</li><li>2024년에 시작해 2025년으로 넘어가는 휴직은 <strong>기간을 쪼개</strong> 신·구 규정이 각각 적용됨</li></ol>
+<hr>
+<h2 id="6-화면-구성">6. 화면 구성</h2>
+<h3 id="6-1-참고-사이트-ux-반영">6-1. 참고 사이트 UX 반영</h3>
+<p><code>babycalc.kko-kkuri.com</code>에서 <strong>화면 구성·입력 항목·UX 흐름만</strong> 참고함(금액·계산식·지급일은 일절 차용하지 않음. 민간 사이트로 최신 법령과 다를 수 있어 사실관계는 전부 공식 출처로 별도 검증함).</p>
+<p>차용한 점:</p>
+<ul><li><strong>상단 탭 네비게이션으로 계산기를 목적별로 분리</strong>(날짜 계산 / 급여 계산을 한 폼에 몰지 않음)</li><li><strong>분할 구간 반복 입력 테이블</strong>: 회차별 시작일·종료일 입력 시 개월·일 자동 산출, <strong>사용 합계 / 잔여 기간</strong> 표시</li><li><strong>[초기화] / [계산하기] 2버튼</strong>, 결과는 <strong>접이식 상세내역</strong></li><li><strong>하단 모의계산 면책 고지 + 피드백 창구</strong></li><li><strong>참고 자료 다운로드·외부 링크 제공</strong></li><li>특례 해당 여부를 <strong>라디오 버튼(해당/미해당)</strong> 으로 단순화(한부모, 부모 동시 사용 등)</li></ul>
+<p>차별화 지점:</p>
+<ul><li><strong>공무원 전용 입력</strong>(신분 구분, 직종·계급·호봉, 호봉제/연봉제 분기)</li><li><strong>상여금 지급일 캘린더</strong>(정근수당·명절휴가비) ← 참고 사이트에 없는 핵심 기능</li><li><strong>금액마다 근거 조문 툴팁</strong></li><li><strong>경계 조건 경고</strong>(1/1, 7/1, 설·추석)</li><li><strong>복직 후 섹션</strong>(사후지급분, 복직 후 첫 정근수당, 호봉 승급)</li></ul>
+<h3 id="6-2-페이지-구성">6-2. 페이지 구성</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>페이지</th><th>내용</th></tr></thead>
+<tbody><tr><td><code>/</code> 랜딩</td><td>제도 3줄 요약, 계산 시작 CTA, "최종 법령 반영일" 배지, 면책 고지</td></tr><tr><td><code>/calc</code> 계산기</td><td>STEP 1~3 위저드 → 결과. 모바일 우선, STEP 인디케이터, [초기화]/[계산하기]</td></tr><tr><td><code>/calc/result</code> 결과</td><td>요약 카드 → 월별 타임라인 → 상여금 캘린더 → 복직 후 → 근거 패널. URL 쿼리로 공유·재현 가능</td></tr><tr><td><code>/guide</code> 제도 안내</td><td>육아휴직수당 / 정근수당 / 명절휴가비 / 호봉·승진 해설, 공무원 vs 민간 비교표</td></tr><tr><td><code>/faq</code></td><td>"휴직 중 명절휴가비는 왜 안 나오나요?", "사후지급분 15%는 아직 있나요?" 등</td></tr><tr><td><code>/sources</code> 출처</td><td>적용 법령·시행일·원문 링크, 변경 이력</td></tr></tbody>
+</table></div>
+<h3 id="6-3-결과-화면-와이어">6-3. 결과 화면 와이어</h3>
+<pre class="code"><code>┌───────────────────────────────────────────────────┐
+│ [총 수령액] [월평균] [상한 미지급액] [복직 후 수령]      &lt;- 요약 카드 4
+├───────────────────────────────────────────────────┤
+│ 월별 타임라인                           [표 / 차트 토글]│
+│  연월 | n개월째 | 육아휴직수당 | 정근 | 가산 | 명절 | 합계 │
+│  ... (상한 적용 행 배지, 셀 클릭 시 근거 툴팁)           │
+├───────────────────────────────────────────────────┤
+│ 상여금 지급일 캘린더                                  │
+│  [2027] 1월 정근수당 X / 2.17 설날 X / 7월 정근 X ...   │
+├───────────────────────────────────────────────────┤
+│ 복직 후                                             │
+│  사후지급분 / 복직 후 첫 정근수당 계산내역 / 호봉 승급    │
+├───────────────────────────────────────────────────┤
+│ 적용 근거 (접기)        면책 고지                      │
+└───────────────────────────────────────────────────┘</code></pre>
+<h3 id="6-4-개발-선행-과제">6-4. 개발 선행 과제</h3>
+<ol><li><strong>봉급표 데이터 적재</strong>(확인 필요 #1) — 국가법령정보센터 별표 다운로드 경로가 유효함을 실증함:</li></ol>
+<p>   ```bash    # 1) 별표 검색 -&gt; flSeq 수집    curl -A "Mozilla/5.0" "https://www.law.go.kr/LSW/lsBylSc.do?menuId=1&amp;subMenuId=18&amp;tabMenuId=85&amp;query=&lt;검색어&gt;"</p>
+<p>   # 2) 파일 내려받기 (홀수 flSeq = HWP, 짝수 = PDF)    curl -A "Mozilla/5.0" "https://www.law.go.kr/LSW/flDownload.do?gubun=&amp;flSeq=&lt;id&gt;&amp;bylClsCd=110201" -o x.pdf</p>
+<p>   # 3) 텍스트 추출 (Ghostscript)    gswin64c -q -dNOPAUSE -dBATCH -sDEVICE=txtwrite -dTextFormat=3 -sOutputFile=x.txt x.pdf    ```</p>
+<p>   이 방법으로 별표 2(정근수당 지급구분표)·별표 4(감액 지급 구분표)를 확보했다. 별표 3(봉급표)은 검색어를 바꿔 재시도할 것.    ※ law.go.kr 본문 페이지는 JS 렌더링이라 curl로 조문 텍스트가 나오지 않음. 조문 전문은 lawplayer.com 미러로 받아 업무지침·별표와 교차 검증했다.</p>
+<ol><li><strong>법령 개정 감시</strong>: 수당규정·보수규정·업무지침의 시행일을 주기적으로 확인하고, 사이트에 "최종 반영 시행일"을 노출한다. 육아휴직 제도는 2024~2026년에 반복 개정되었다.</li><li><strong>회귀 테스트</strong>: 4-10의 T1~T7 픽스처를 그대로 테스트로 구현한다.</li><li><strong>정확성 가드레일</strong>: 봉급표·별표 데이터가 미검증 상태인 항목은 계산 결과에 "확인 필요" 배지를 띄우고 단정하지 않는다.</li></ol>
+<hr>
+<h2 id="6-5-날짜-입력-출산휴가-연동-추천-시작일-프로토타입-계산기-html-구현분">6-5. 날짜 입력 · 출산휴가 연동 · 추천 시작일 (프로토타입 <code>계산기.html</code> 구현분)</h2>
+<h3 id="1-날짜-입력-항목">(1) 날짜 입력 항목</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>입력</th><th>필수</th><th>용도</th></tr></thead>
+<tbody><tr><td><strong>출산 예정일</strong></td><td>○</td><td>출산휴가 <strong>시작일</strong> 산정 기준(휴가 신청 시점에는 실제 출산일을 알 수 없으므로)</td></tr><tr><td><strong>실제 출산일</strong></td><td>△</td><td>출산 후 보장일수(45/60일) 충족 여부 판정 → 종료일 연장 판단</td></tr><tr><td><strong>출산 유형</strong></td><td>○</td><td>단태아 90일 / 미숙아 100일 / 다태아 120일</td></tr><tr><td><strong>출산 전 사용일수</strong></td><td>○</td><td>기본 45일. 상한 = 총일수 − 출산 후 최소일수</td></tr><tr><td><strong>육아휴직 시작 예정일</strong></td><td>△</td><td>비워두면 <strong>출산휴가 종료 다음날</strong>로 자동 설정</td></tr><tr><td><strong>휴직 기간(개월)</strong></td><td>○</td><td>종료일·복직일 자동 산출</td></tr></tbody>
+</table></div>
+<h3 id="2-출산휴가-계산-국가공무원-복무규정-제20조제2항">(2) 출산휴가 계산 — 「국가공무원 복무규정」 제20조제2항</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>구분</th><th>총일수</th><th>출산 후 최소 보장</th></tr></thead>
+<tbody><tr><td>단태아</td><td>90일</td><td>45일</td></tr><tr><td>미숙아</td><td>100일</td><td>45일</td></tr><tr><td>다태아</td><td>120일</td><td>60일</td></tr></tbody>
+</table></div>
+<pre class="code"><code>출산 전 사용일수 pre = min(입력값, 총일수 − 출산후최소)
+시작일   = 출산예정일 − pre
+기본종료 = 시작일 + 총일수 − 1
+보장종료 = 실제출산일 + 출산후최소 − 1      # 출산일을 '출산 후' 1일째로 센다
+종료일   = max(기본종료, 보장종료)           # 늦은 출산 → 연장 (확인 필요 #15)
+
+육아휴직 자동 시작일 = 종료일 + 1일</code></pre>
+<ul><li>배우자 출산휴가는 <strong>20일</strong>(다태아 25일) — 복무규정 별표 2(개정 2025. 2. 11.). 급여 계산에는 영향 없어 안내용으로만 표시.</li></ul>
+<h3 id="3-추천-휴직-시작일-알고리즘">(3) 추천 휴직 시작일 알고리즘</h3>
+<p><strong>핵심 원리</strong>: 육아휴직수당 총액은 시작일과 무관하게 <code>Σ(개월째별 월지급액)</code>으로 고정된다. 따라서 시작일을 조정해 달라지는 것은 <strong>상여금 수령액뿐</strong>이다.</p>
+<pre class="code"><code>naturalStart = 출산휴가 종료일 + 1일        # 이보다 앞당길 수 없음(출산휴가 포기 불가)
+
+for d in 0..120:                            # 120일(4개월) 범위만 검토
+    S = naturalStart + d일
+    손실(S) = 못 받는 정근수당 + 못 받는 명절휴가비 + 못 받는 가산금
+추천 = 손실이 최소인 후보 중 가장 빠른 날     # 불필요하게 늦추지 않음
+개선액 = 손실(naturalStart) − 손실(추천)
+
+if 개선액 &lt; 50,000원: "출산휴가 종료 직후 시작" 권고 (늦추라고 하지 않음)</code></pre>
+<p><strong>왜 효과가 있나</strong> — 두 기준일을 '근무 상태'로 넘기면 해당 회차를 받는다.</p>
+<ul><li>정근수당: <strong>1월 1일·7월 1일</strong>에 봉급이 지급되어야 함(수당규정 §7①)</li><li>명절휴가비: <strong>설날·추석 당일</strong>에 재직해야 함(§18의3)</li></ul>
+<p><strong>구조적 한계 (제품에 반드시 고지)</strong></p>
+<blockquote><p>정근수당 기준일은 6개월마다, 명절은 1년에 두 번 돌아온다. 따라서 <strong>12개월을 쉬면 어떤 날짜에 시작해도 정근수당 2회분과 명절휴가비 2회분을 놓친다.</strong> 시작일 조정으로 줄일 수 있는 것은 복직한 반기의 정근수당 비례분 정도다. 실측 결과 12개월 휴직은 개선액이 수천 원대에 그쳤고, <strong>6개월 휴직은 약 180만 원까지 차이가 났다.</strong> 금액이 중요하면 기간 자체(분할 사용, 11개월 이하)를 함께 검토해야 한다.</p></blockquote>
+<p><strong>추천의 성격</strong> — 금전 최적화일 뿐이다. 시작일을 늦추면 그만큼 출산휴가 종료 후 출근해야 하므로, 육아 필요·어린이집 입소·기관 사정과 함께 판단하도록 경고를 붙인다(확인 필요 #17).</p>
+<h3 id="4-월별-금액-배분-구현-시-주의">(4) 월별 금액 배분 — 구현 시 주의</h3>
+<p>육아휴직수당은 <strong>'개월째' 단위로 확정</strong>되고 보수지급월에 걸쳐 나뉘어 지급된다.</p>
+<pre class="code"><code># 올바른 방식: 세그먼트 단위로 금액을 확정한 뒤 달력월에 배분
+for m in 1..휴직개월수:
+    세그먼트 = [시작일+(m-1)개월, 시작일+m개월 −1일]
+    금액(m)  = 월지급액(m)
+월별지급액 = Σ_세그먼트 금액(m) × (해당 달력월과 겹치는 일수 / 세그먼트 총일수)</code></pre>
+<ul><li><strong>잘못된 방식</strong>: 하루치를 <code>월지급액 ÷ 그 달력월의 일수</code>로 계산해 합산하면, 월 중 시작 시 총액이 <code>Σ(월지급액)</code>과 어긋난다(실측 오차 최대 약 14.5만 원, 시작일에 따라 총액이 달라지는 버그).</li><li>테스트로 고정: <code>_research/tests.js</code> <strong>84건</strong> — 업무지침 예시 T4·T5 재현, 쌍둥이 개월째 리셋, 분할 이득 일반식, 부모 특례 역전, 최적 배분 탐색 포함. 실행: <code>node _research/run_tests.js</code></li></ul>
+<h3 id="5-쌍둥이-다자녀-자녀별로-개월째-가-리셋된다">(5) 쌍둥이·다자녀 — 자녀별로 '개월째'가 리셋된다</h3>
+<p><strong>가장 금액 차이가 큰 규칙이다.</strong> 육아휴직수당의 지급 한도와 지급률 구간은 <strong>자녀 1명당</strong> 적용된다.</p>
+<blockquote><p>업무지침: "첫째, 둘째의 제한 없이 <strong>각각의 자녀에 대하여</strong> 육아휴직을 한 경우 <strong>각각의 휴직기간의 최초 1년 이내</strong>의 범위에서 육아휴직수당을 지급"</p><p>업무지침: "육아휴직수당의 지급기간은 <strong>자녀 1명당</strong> 휴직일로부터 최초 1년 이내를 말하므로 둘째자녀 출산 후 다시 휴직할 경우 동 수당은 지급이 가능하나, 둘째에 대한 수당을 지급받기 위해서는 <strong>별도의 절차를 거쳐 첫째자녀 휴직을 종료(복직)한 후 둘째자녀에 대한 육아휴직을 반드시 다시 신청</strong>해야 함"</p></blockquote>
+<p>따라서 쌍둥이는 <strong>자녀 A 6개월 → 복직 → 자녀 B 6개월</strong>처럼 쓰면, 1~6개월째의 높은 구간(100%, 상한 250만·200만원)을 <strong>두 번</strong> 쓸 수 있다.</p>
+<h4 id="수식">수식</h4>
+<pre class="code"><code>B = 월봉급액 (각 휴직 '시작일' 기준으로 고정)
+
+m개월째 월지급액
+  P(m) = max( min( B · r(m), C(m) ), 700,000 )            ← §11의3①
+
+  r(m) = 1.00  (1 ≤ m ≤ 6)        C(m) = 2,500,000  (1 ≤ m ≤ 3)
+       = 0.80  (m ≥ 7)                 = 2,000,000  (4 ≤ m ≤ 6)
+                                       = 1,600,000  (m ≥ 7)
+
+핵심: m은 달력 월이 아니라 '그 자녀에 대한 휴직 누계 개월수'
+  · 같은 자녀 → 분할·연장해도 m이 이어진다        (§11의3⑥)
+  · 다른 자녀 → m이 1부터 다시 시작한다           (업무지침)
+
+자녀 j에게 M_j개월 사용 시 그 자녀분 총액
+  T(M_j) = Σ_{m=1}^{min(M_j, L_j)} P(m)        L_j = 그 자녀의 지급 한도(12 또는 18)
+
+전체 = Σ_j T(M_j)                               ← 자녀별로 독립 합산</code></pre>
+<h4 id="분할-이득의-일반식">분할 이득의 일반식</h4>
+<p>자녀 2명에게 각 M개월씩 쓴 경우와, 한 자녀에게 2M개월 몰아 쓴 경우의 차이:</p>
+<pre class="code"><code>이득 = 2·Σ_{m=1}^{M} P(m) − Σ_{m=1}^{2M} P(m)
+     = Σ_{m=1}^{M} P(m) − Σ_{m=M+1}^{2M} P(m)
+     = Σ_{m=1}^{M} [ P(m) − P(m+M) ]</code></pre>
+<p><strong>P(m)이 비증가(non-increasing)이면 이득 ≥ 0 → 분할이 항상 같거나 유리하다.</strong></p>
+<p>M = 6, B = 300만원인 경우 (테스트로 고정: <code>_research/tests.js</code> [7][8]):</p>
+<div class="tablewrap"><table>
+<thead><tr><th>m</th><th>P(m)</th><th>P(m+6)</th><th>차이</th></tr></thead>
+<tbody><tr><td>1</td><td>2,500,000</td><td>1,600,000</td><td>900,000</td></tr><tr><td>2</td><td>2,500,000</td><td>1,600,000</td><td>900,000</td></tr><tr><td>3</td><td>2,500,000</td><td>1,600,000</td><td>900,000</td></tr><tr><td>4</td><td>2,000,000</td><td>1,600,000</td><td>400,000</td></tr><tr><td>5</td><td>2,000,000</td><td>1,600,000</td><td>400,000</td></tr><tr><td>6</td><td>2,000,000</td><td>1,600,000</td><td>400,000</td></tr><tr><td></td><td></td><td><strong>합계</strong></td><td><strong>3,900,000</strong></td></tr></tbody>
+</table></div>
+<ul><li>한 자녀 12개월: <code>3×250 + 3×200 + 6×160 = 2,310만원</code></li><li>쌍둥이 6+6: <code>(3×250 + 3×200) × 2 = 2,700만원</code></li><li><strong>차이 +390만원</strong> — 총 휴직 기간은 12개월로 똑같다.</li><li>세쌍둥이 4+4+4: <code>(3×250 + 200) × 3 = 2,850만원</code> (12+0+0 대비 <strong>+540만원</strong>)</li></ul>
+<h4 id="예외-부모-특례에서는-몰아쓰기-가-유리하다">예외 — 부모 특례에서는 '몰아쓰기'가 유리하다</h4>
+<p>부모가 모두 육아휴직을 하고 내가 두 번째 휴직자이면 상한이 <code>250 → 250 → 300 → 350 → 400 → 450만원</code>으로 <strong>올라간다</strong>(§11의3②1). 즉 P(m)에 <strong>증가 구간</strong>이 생겨 위 부등식이 뒤집힌다.</p>
+<ul><li>B = 500만원, 총 6개월: <code>6+0 = 2,000만원</code> vs <code>3+3 = 1,600만원</code> → <strong>몰아쓰기가 400만원 유리</strong></li><li>계산기는 <code>payCurveShape()</code>로 P(m)의 증가 구간 유무를 판정해 권고 방향을 뒤집는다.</li></ul>
+<h4 id="주의">주의</h4>
+<ul><li>자녀 사이에 <strong>반드시 복직 절차</strong>가 필요하다(업무지침). 복직 없이 이어 쓰면 같은 휴직의 연장으로 보아 개월째가 이어질 수 있다.</li><li>자녀 간 복직 기간의 <strong>최소 근무일수 요건</strong>은 확인되지 않았다 → <strong>확인 필요 #18</strong>.</li><li>승급기간 산입(보수규정 §15 6호)도 "자녀 1명에 대한 총 휴직기간" 기준이므로, 6+6은 각 자녀 6개월이 모두 최초 1년 이내 → <strong>12개월 전부 승급기간에 산입</strong>된다.</li></ul>
+<h3 id="6-가장-효율적인-휴직-방법-최적화-알고리즘">(6) 가장 효율적인 휴직 방법 — 최적화 알고리즘</h3>
+<p>총 휴직 개월수는 사용자가 정한 값으로 고정하고 두 가지를 탐색한다.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>단계</th><th>조정 대상</th><th>바뀌는 것</th><th>법적 명확성</th></tr></thead>
+<tbody><tr><td><strong>A</strong></td><td>자녀별 배분</td><td><strong>육아휴직수당 총액</strong></td><td>명확 (자녀 1명당 한도)</td></tr><tr><td><strong>B</strong></td><td>시작일 (+0~120일)</td><td><strong>상여금 수령액</strong></td><td>명확 (§7① 기준일, §18의3)</td></tr><tr><td><strong>C</strong></td><td>자녀 간 복직일 배치</td><td>명절휴가비 1회분</td><td><strong>확인 필요 #18</strong></td></tr></tbody>
+</table></div>
+<pre class="code"><code>목적함수 = 육아휴직수당 총액 − 상여금 손실        (= 총 수령액, 상수항 제외)
+
+A. 배분: 총 개월수의 모든 분할(중복 제거)에 대해 수당 총액을 계산해 최대값 선택
+   · 동점이면 ① 복직 횟수가 적은 쪽 ② 더 균등한 쪽   ← 실무상 단순·안정
+B. 시작일: 최적 배분을 고정하고 +0~120일을 전수 탐색해 상여금 손실 최소화
+C. 전수 탐색(배분 × 시작일)이 A+B보다 나으면 '추가 전략'으로 분리 보고</code></pre>
+<p><strong>구현 시 주의 — 2단계 탐색은 최적해를 놓친다.</strong> 초기 구현은 배분 상위 3개에 대해서만 시작일을 탐색했는데, 진짜 최적 배분이 4위 밖으로 밀리면서 <strong>손해 보는 날짜를 추천</strong>했다(실측: 2천 원 벌자고 70일 늦추는 제안). 배분 경우의 수가 30개 이하이면 <strong>전수 탐색</strong>으로 바꿔 해결했다.</p>
+<h3 id="7-한눈에-보기-결과-구성">(7) "한눈에 보기" 결과 구성</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>영역</th><th>내용</th></tr></thead>
+<tbody><tr><td>KPI 카드 4개</td><td>① 휴직 중 육아휴직수당 총액 ② 월평균 ③ <strong>못 받는 상여금</strong> ④ 휴직 중 총수입</td></tr><tr><td>추천 배너</td><td><strong>가장 효율적인 휴직 방법</strong> — 배분 + 시작일 + 개선액 내역 (개선액이 5만 원 미만이면 "현재 유지" 권고)</td></tr><tr><td>자녀별 배분 비교표</td><td>배분별 육아휴직수당 총액 / 최적 대비 차액 + 균등분할·몰아쓰기 권고 근거</td></tr><tr><td>시작일 비교표</td><td>시작일 / 복직일 / 늦춘 일수 / 항목별 손실 / 손실 합계</td></tr><tr><td>추가 전략 (조건부)</td><td>복직일 배치로 더 받을 수 있는 금액 — <strong>확인 필요 경고와 함께 분리 표시</strong></td></tr><tr><td>쌍둥이 분석 (조건부)</td><td>분할 vs 몰아쓰기 금액 비교 + 수식 전개 + 자녀별 월지급액 내역</td></tr><tr><td>일정표</td><td>출산휴가 · 육아휴직 · 복직일 (근거 조문 병기)</td></tr><tr><td>월별 수령액 표</td><td>연월 · 개월째 · 수당 · 가산금 · 명절휴가비 · 합계 · 비고(상한/하한/무급 배지)</td></tr><tr><td>상여금 지급 예정일</td><td>항목 · 지급기준일 · 지급월 · 예상금액 · <strong>지급/비례/미지급 배지</strong> · 사유</td></tr><tr><td>근거 및 한계</td><td>적용 조문 인용 + 프로토타입 한계 + 면책</td></tr></tbody>
+</table></div>
+<hr>
+<h2 id="6-6-회사원-고용보험-제도-공무원과의-대조">6-6. 회사원(고용보험) 제도 — 공무원과의 대조</h2>
+<p>사이트를 공무원 전용에서 <strong>공무원/회사원 겸용</strong>으로 확장하면서 조사한 내용이다. 계산기는 상단에서 신분을 전환한다.</p>
+<h3 id="1-급여-산식은-사실상-동일하다">(1) 급여 산식은 사실상 동일하다</h3>
+<p>「고용보험법 시행령」 제95조제1항 원문:</p>
+<blockquote><p>1. 육아휴직 시작일부터 3개월까지: … 월 통상임금에 해당하는 금액. 다만, 해당 금액이 <strong>250만원</strong>을 넘는 경우에는 250만원으로 하고, 해당 금액이 <strong>70만원</strong>보다 적은 경우에는 70만원으로 한다. 2. 육아휴직 4개월째부터 6개월째까지: … <strong>200만원</strong> … 70만원 … 3. 육아휴직 7개월째부터 종료일까지: 월 통상임금의 <strong>100분의 80</strong> … <strong>160만원</strong> … 70만원 …</p></blockquote>
+<p>→ 지급률·상한·하한이 공무원 §11조의3과 <strong>문언까지 거의 같다.</strong> 따라서 <code>P(m)</code> 산식을 공유하고 <strong>기준 보수만 바꾸면 된다</strong>(월봉급액 ↔ 월 통상임금).</p>
+<p>제95조제2항도 공무원과 같은 구조다: 분할 사용 시 <strong>각각의 사용기간을 합산한 기간</strong>을 지급대상 기간으로 본다 → '개월째'가 이어진다.</p>
+<h3 id="2-결정적-차이-부모-특례-사다리의-적용-범위">(2) 결정적 차이 — 부모 특례 사다리의 적용 범위</h3>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>공무원 §11의3②1가</th><th>회사원 시행령 §95의3①1 가~바목</th></tr></thead>
+<tbody><tr><td>상한 금액</td><td>250/250/300/350/400/450만원</td><td><strong>동일</strong></td></tr><tr><td>사다리 길이</td><td><strong>개월째만으로</strong> 결정 (배우자 기간 무관)</td><td><strong>min(내 개월, 배우자 개월)</strong></td></tr><tr><td>母6+父3인 경우</td><td>내 4개월째 = 350만원</td><td>내 4개월째 = <strong>200만원</strong>(일반으로 복귀), 최대 300만원</td></tr></tbody>
+</table></div>
+<p>고용노동부 답변(2023): *"母 6개월 + 父 3개월 : 각각 최대 월 300만원 지원(통상임금의 100%)"* → <strong>확인 필요 #20</strong></p>
+<h3 id="3-상여금-회사원에게는-법정-상여금이-없다">(3) 상여금 — 회사원에게는 법정 상여금이 없다</h3>
+<p>공무원은 정근수당·정근수당 가산금·명절휴가비가 <strong>법령으로 확정</strong>되어 자동 계산이 가능하다. 회사원은 그런 것이 없고 <strong>취업규칙·단체협약</strong>에 달려 있다. 따라서 계산기는 사용자에게 입력받는다.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>입력</th><th>선택지</th></tr></thead>
+<tbody><tr><td>정기상여 지급 횟수</td><td>없음 / 연 2회(1·7월) / 연 4회(1·4·7·10월)</td></tr><tr><td>1회 금액</td><td>숫자</td></tr><tr><td>명절상여 1회 금액</td><td>숫자</td></tr><tr><td><strong>휴직 중 지급 조건</strong></td><td>① 지급일 현재 재직자만 ② 근무기간에 비례 ③ 휴직과 무관하게 전액</td></tr></tbody>
+</table></div>
+<p>다만 <strong>법으로 보호되는 두 가지</strong>는 반드시 안내해야 한다.</p>
+<ul><li>「남녀고용평등법」 §19③ — *"사업주는 육아휴직을 이유로 해고나 <strong>그 밖의 불리한 처우를 하여서는 아니 되며</strong>…"* → 육아휴직자만 콕 집어 상여금을 깎는 규정은 다툼의 여지가 있다.</li><li>같은 법 §19④ — *"제2항의 육아휴직 기간은 <strong>근속기간에 포함</strong>한다."* → 근속연수 기준 상여금·퇴직금 산정에서 기간이 줄지 않는다. <strong>공무원의 승급기간 산입이 '자녀당 최초 1년'으로 제한되는 것과 정반대다.</strong></li></ul>
+<h3 id="4-그-밖의-제도-차이">(4) 그 밖의 제도 차이</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>항목</th><th>공무원</th><th>회사원</th></tr></thead>
+<tbody><tr><td>휴직 대상 자녀</td><td>만 12세 이하 / 초6 이하</td><td>만 8세 이하 / 초2 이하 (남녀고용평등법 §19①)</td></tr><tr><td>휴직 가능 기간</td><td>자녀 1명당 <strong>3년</strong></td><td>자녀 1명당 <strong>1년</strong>, 요건 충족 시 +6개월 (§19②)</td></tr><tr><td>분할 사용</td><td>횟수 제한 규정 없음</td><td><strong>3회</strong>에 한정 (§19의4①, 2025. 2. 23. 시행)</td></tr><tr><td>급여 지급 방식</td><td>보수지급일에 자동</td><td><strong>매월 사후 신청</strong> (휴직 1개월 후 ~ 종료 후 12개월 이내)</td></tr><tr><td>자격 요건</td><td>없음</td><td>피보험 단위기간 <strong>180일 이상</strong> (고용보험법 §70①)</td></tr><tr><td>사업주 금품 수령 시</td><td>—</td><td>합산액이 통상임금 초과 시 <strong>초과분 감액</strong> (시행령 §98)</td></tr><tr><td>출산휴가 중 소득</td><td><strong>봉급 전액</strong>(특별휴가) + 명절휴가비 지급</td><td>출산전후휴가 급여(월 상한 220만원) + 사업주 차액</td></tr><tr><td>배우자 출산휴가</td><td>20일 (복무규정 별표 2, 개정 2025. 2. 11.)</td><td>20일, 다태아 25일 (남녀고용평등법 §18의2①)</td></tr></tbody>
+</table></div>
+<h3 id="5-출산휴가-총일수는-같고-유급-구조-가-다르다">(5) 출산휴가 — 총일수는 같고 '유급 구조'가 다르다</h3>
+<p>「근로기준법」 §74①③은 <strong>90일(미숙아 100일, 다태아 120일)</strong>, <strong>출산 후 45일(다태아 60일) 이상</strong>으로 공무원 복무규정 §20②와 동일하다. 차이는 §74④의 유급 규정이다.</p>
+<pre class="code"><code>회사원 출산휴가 소득
+  고용보험 급여  = min(통상임금/30, 상한/30) × 총일수      상한 = 월 220만원(2026 고시)
+  사업주 차액    = max(0, 통상임금/30 − 상한/30) × 유급일수  유급일수 = 60일(다태아 75일)
+
+공무원 출산휴가
+  봉급 전액 지급 (휴직이 아니라 특별휴가이므로 감액 규정 자체가 없음)</code></pre>
+<ul><li>우선지원대상기업 / 대규모기업에 따라 <strong>지급 주체</strong>가 다르다(총액은 비슷하나 입금 시점·방식이 다름) → 계산기는 이를 단순화했고 한계로 명시했다.</li><li>미숙아 100일의 유급일수는 §74④에 명시가 없어 60일로 두었다 → <strong>확인 필요 #16</strong> 관련.</li></ul>
+<h3 id="6-검증">(6) 검증</h3>
+<p><code>_research/tests.js</code> <strong>128건</strong>으로 고정했다(<code>node _research/run_tests.js</code>). 회사원 관련 신규 검증:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>검증 항목</th><th>내용</th></tr></thead>
+<tbody><tr><td>일반 급여 동일성</td><td>같은 조건에서 공무원·회사원 급여 총액이 일치</td></tr><tr><td>사다리 비대칭</td><td>母6+父3 → 공무원 4개월째 350만원 / 회사원 200만원, 회사원 최대 300만원</td></tr><tr><td>사다리 수렴</td><td>부모 모두 6개월이면 1~6개월째 금액이 두 제도에서 완전 일치</td></tr><tr><td>자격 요건</td><td>180일 미충족 → 급여 0원, 전 기간 무급</td></tr><tr><td>근속 인정</td><td>회사원 실근무 간주 한도 = 무제한 / 공무원 첫째 자녀 = 12개월</td></tr><tr><td>상여금 규정별 거동</td><td>재직자 조건 / 비례 / 전액 세 가지</td></tr><tr><td>출산전후휴가 급여</td><td>상한 적용·사업주 차액·다태아 120일(유급 75일)</td></tr></tbody>
+</table></div>
+<p><strong>테스트가 잡아낸 비직관적 사실</strong>: *비례 지급* 규정에서는 <strong>복직 후 상여금도 깎인다.</strong> 대상기간에 휴직이 걸쳐 있기 때문이다. 그래서 비례 규정의 총손실이 '재직자 조건'보다 <strong>클 수도 있다</strong>(실측: 506만원 vs 500만원). 처음에는 "비례가 중간값"이라고 단정했다가 테스트에서 틀린 것이 드러났다.</p>
+<hr>
+<h2 id="7-출처">7. 출처</h2>
+<h3 id="7-1-공식-출처-법령-관공서-본-기획안의-사실관계-근거">7-1. 공식 출처(법령·관공서) — 본 기획안의 사실관계 근거</h3>
+<p><strong>법령 원문 (국가법령정보센터)</strong></p>
+<ul><li><a href="https://www.law.go.kr/법령/공무원수당등에관한규정" target="_blank" rel="noopener">공무원수당 등에 관한 규정</a> — 대통령령 제36728호, 시행 2026. 10. 2.</li><ul><li>제7조(정근수당), 제11조의3(육아휴직수당), 제18조의3(명절휴가비), 제19조(수당등의 지급방법), 별표 2, 별표 4, 부칙(제35182호, 2025. 1. 3.) 제1~6조</li></ul><li><a href="https://www.law.go.kr/법령/공무원보수규정" target="_blank" rel="noopener">공무원보수규정</a> — 제13조(정기승급), 제14조(승급의 제한), 제15조(승급기간의 특례), 제28조(휴직기간 중의 봉급 감액)</li><li><a href="https://www.law.go.kr/법령/지방공무원수당등에관한규정" target="_blank" rel="noopener">지방공무원 수당 등에 관한 규정</a> — 제11조의2(육아휴직수당), 별표 2, 별표 4</li><li><a href="https://www.law.go.kr/LSW/flDownload.do?gubun=&amp;flSeq=169637279&amp;bylClsCd=110201" target="_blank" rel="noopener">공무원수당 등에 관한 규정 별표 2 — 정근수당 지급 구분표(개정 2025. 1. 3.) PDF</a></li><li><a href="https://www.law.go.kr/LSW/flDownload.do?gubun=&amp;flSeq=169637309&amp;bylClsCd=110201" target="_blank" rel="noopener">공무원수당 등에 관한 규정 별표 4 — 감액 지급 구분표(개정 2021. 1. 5.) PDF</a></li><li><a href="https://law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000285788" target="_blank" rel="noopener">공무원보수 등의 업무지침(행정규칙)</a> — 인사혁신처예규 제226호, 시행 2026. 10. 1.</li></ul>
+<p><strong>인사혁신처</strong></p>
+<ul><li><a href="https://research.uos.ac.kr/sites/default/files/2026-10/공무원보수%20등의%20업무지침%28인사혁신처예규%20제226호%29.pdf" target="_blank" rel="noopener">공무원보수 등의 업무지침 전문 PDF(예규 제226호)</a> — 인사혁신처 발간 원문(서울시립대 연구지원 게시판 게재분). <code>_research/</code>에 보관</li><li><a href="https://www.mpm.go.kr/mpm/info/resultPay/bizSalary/2026/" target="_blank" rel="noopener">2026년 공무원봉급표</a> — ※ 열 정렬 확인 필요(#1)</li><li><a href="https://www.mpm.go.kr/flexer/html/bbs_0000000000000035/20150715/20150715122846120.hwp.files/Sections1.html" target="_blank" rel="noopener">명절휴가비 지급 방법(보수제도 게시판)</a></li><li><a href="https://www.mpm.go.kr/flexer/html/bbs_0000000000000040/20241025/f04996280028b8aa7.hwpx.files/Sections1.html" target="_blank" rel="noopener">공무원수당 등에 관한 규정 일부개정령안(2024. 10. 25. — 2025년 육아휴직수당 개편안)</a></li><li><a href="https://www.mpm.go.kr/flexer/html/bbs_0000000000000040/20241218/69e2dbfed02d8750a.hwpx.files/Sections1.html" target="_blank" rel="noopener">공무원보수규정 일부개정령안(2024. 12. 18.)</a></li><li><a href="https://www.mpm.go.kr/mpm/info/resultPay/payBoard/" target="_blank" rel="noopener">성과·보수제도 게시판(업무지침 버전 목록)</a></li></ul>
+<p><strong>정책브리핑 / 정부24</strong></p>
+<ul><li><a href="https://www.korea.kr/news/policyNewsView.do?newsId=148938216" target="_blank" rel="noopener">공무원 육아휴직 모든 기간, 승진경력으로 인정(korea.kr)</a> — 공무원임용령 제31조제2항 개정, 2025년 1월 시행</li><li><a href="https://www.gov.kr/portal/ntnadmNews/4127386" target="_blank" rel="noopener">(인사혁신기획과) 공무원 육아휴직 전 기간, 승진경력 인정(gov.kr)</a></li></ul>
+<p><strong>회사원(고용보험) 제도 — 법령 원문</strong></p>
+<ul><li><a href="https://www.law.go.kr/법령/고용보험법시행령" target="_blank" rel="noopener">고용보험법 시행령</a> — <strong>제95조</strong>(육아휴직 급여), <strong>제95조의2</strong>(두 번째 육아휴직자 한시 특례), <strong>제95조의3</strong>(출생 후 18개월 이내 자녀에 대한 육아휴직 급여 등의 특례 — 6+6 및 한부모), 제98조(급여 감액), <strong>제101조</strong>(출산전후휴가 급여등의 상·하한액)</li><li><a href="https://www.law.go.kr/법령/남녀고용평등과일ㆍ가정양립지원에관한법률" target="_blank" rel="noopener">남녀고용평등과 일·가정 양립 지원에 관한 법률</a> — <strong>제18조의2</strong>(배우자 출산전후휴가 20일), <strong>제19조</strong>(육아휴직 — ②기간 1년+6개월, ③불리한 처우 금지, ④근속기간 포함), <strong>제19조의4①</strong>(3회 분할)</li><li><a href="https://www.law.go.kr/법령/근로기준법/제74조" target="_blank" rel="noopener">근로기준법 제74조</a> — 출산전후휴가 90일(미숙아 100일, 다태아 120일), 출산 후 45일(60일) 이상, <strong>최초 60일(75일) 유급</strong></li><li><a href="https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000271634" target="_blank" rel="noopener">출산전후휴가 급여등 상한액 고시(행정규칙)</a> — 고용노동부고시</li><li><a href="https://www.moel.go.kr/info/lawinfo/instruction/view.do?bbs_seq=20261100886" target="_blank" rel="noopener">고용노동부고시 제2026-78호 — 출산전후휴가 급여등 상한액</a> (시행 2026. 11. 25.) — ※ 금액은 첨부파일에 있어 미추출(확인 필요 #19)</li></ul>
+<p><strong>고용노동부 / 정책브리핑</strong></p>
+<ul><li><a href="https://www.korea.kr/news/policyNewsView.do?newsId=148958223" target="_blank" rel="noopener">2026년 일·가정양립 지원제도 알아보기(korea.kr)</a> — 2026년 출산전후휴가 급여 상한 <strong>월 220만원</strong>, 배우자 출산휴가 급여 상한 168만 4,210원, 육아기 근로시간 단축 상한 250만원</li><li><a href="https://www.moel.go.kr/minwon/fastcounsel/fastcounselView.do?inetDcssMngId=202404290222182810288" target="_blank" rel="noopener">6+6 부모육아휴직제 — 부모 사용기간이 다른 경우(고용노동부 상담사례)</a> — *"母 6개월 + 父 3개월 : 각각 최대 월 300만원 지원"* (확인 필요 #20의 근거)</li><li><a href="https://www.worklife.kr/website_renew/index/workerSupport/parental_leave_benefit.asp" target="_blank" rel="noopener">일·생활 균형 — 육아휴직 급여(worklife.kr)</a> — 지급 요건·신청 절차. ※ 이 페이지 요약의 부모 특례 상한(<code>4~5개월 350만원</code>)은 시행령 원문과 달랐다 → 원문을 채택했고 확인 필요 #11을 해소했다</li></ul>
+<h3 id="7-2-참고용-민간-개인-사이트-사실관계-근거로-사용하지-않음">7-2. 참고용(민간·개인 사이트) — <strong>사실관계 근거로 사용하지 않음</strong></h3>
+<ul><li><a href="https://babycalc.kko-kkuri.com/" target="_blank" rel="noopener">babycalc.kko-kkuri.com</a> — 출산휴가·육아휴직 계산기. <strong>화면 구성·입력 항목·UX 흐름만 참고</strong>했으며 금액·계산식·지급일은 인용하지 않음. 개인/민간 사이트로 최신 법령과 다를 수 있음</li><li><a href="https://lawplayer.com/kr/act/002303" target="_blank" rel="noopener">lawplayer.com — 공무원수당 등에 관한 규정</a>, <a href="https://lawplayer.com/kr/act/002298" target="_blank" rel="noopener">공무원보수규정</a>, <a href="https://lawplayer.com/kr/act/005048" target="_blank" rel="noopener">지방공무원 수당 등에 관한 규정</a> — law.go.kr 본문이 JS 렌더링이라 조문 전문 열람에 사용. 모든 조문 텍스트는 인사혁신처 업무지침·별표 PDF와 교차 확인함</li><li>블로그·언론·달력 사이트(studygov.kr, gonginfo.kr, hangyo.com, public25.com, publicholidays.co.kr, dallyeok.com 등) — 검색 과정에서 참조했으나, 본 기획안의 수치는 <strong>모두 위 공식 출처로 재확인한 것만</strong> 기재함. 특히 "하한 70만원", "사후지급분 폐지", "정근수당 지급률"은 블로그 기재와 공식 원문이 상충한 사례가 있어 공식 원문을 채택함</li><li><a href="https://www.110.go.kr/data/counselView.do?num=A01_659621" target="_blank" rel="noopener">110 정부민원안내콜센터 답변(2024. 12. 4.)</a> — <strong>2025년 개편 이전 내용(85%/15% 사후지급, 상한 150만원, 지급률 80%)이라 현재는 틀림.</strong> 사용자가 이런 오래된 안내를 보고 올 수 있으므로 FAQ에 "이 안내는 현재 유효하지 않음" 항목을 두는 것을 권장</li></ul>
+  </main>
+</div>
+</body>
+</html>

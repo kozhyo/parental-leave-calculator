@@ -1,0 +1,18 @@
+# Netlify — 저장소를 연결하면 docs/ 를 그대로 서빙한다 (빌드 단계 불필요)
+[build]
+  publish = "docs"
+  command = "node build.js"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # 이 사이트는 외부 리소스를 전혀 불러오지 않으므로 self 로 묶어둔다
+    Content-Security-Policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "geolocation=(), camera=(), microphone=(), interest-cohort=()"
+
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404

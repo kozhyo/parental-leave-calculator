@@ -1,0 +1,43 @@
+# GitHub Pages 배포
+#   저장소 Settings → Pages → Source 를 "GitHub Actions" 로 설정하면 동작한다.
+#   docs/ 를 Source 로 직접 지정해도 되지만, 그 경우 build.js 검증이 돌지 않는다.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # 빌드 + 검증(테스트 128건 · 외부 의존성 0건 · 링크/앵커)
+      - run: node build.js --check
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

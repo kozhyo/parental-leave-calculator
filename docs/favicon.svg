@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#1f5fa8"/>
+  <!-- 달력 -->
+  <rect x="13" y="17" width="38" height="34" rx="4" fill="#fff"/>
+  <rect x="13" y="17" width="38" height="9" rx="4" fill="#9bc0ec"/>
+  <rect x="20" y="12" width="4" height="10" rx="2" fill="#17497f"/>
+  <rect x="40" y="12" width="4" height="10" rx="2" fill="#17497f"/>
+  <!-- 원화 기호 -->
+  <text x="32" y="46" font-family="-apple-system,Segoe UI,sans-serif" font-size="20"
+        font-weight="700" fill="#1f5fa8" text-anchor="middle">₩</text>
+</svg>

@@ -1,0 +1,6 @@
+# 검증 완료 전까지 검색엔진 색인을 차단한다.
+# 공개 준비가 끝나면 아래 Disallow 를 Allow 로 바꾸고,
+# index.html / plan.html 의 <meta name="robots"> 도 index,follow 로 함께 고쳐야 한다.
+# (build.js 가 둘의 일관성을 검사한다)
+User-agent: *
+Disallow: /
