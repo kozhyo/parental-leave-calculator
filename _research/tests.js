@@ -329,9 +329,11 @@ console.log('\n[15] 출산전후휴가 급여 (회사원)');
   eq('90일 기준', mp.total, 90);
   eq('유급 의무 60일', mp.paid, 60);
   ok('상한 적용됨', mp.capped === true);
-  near('고용보험 급여 = 상한 × 90일', mp.benefit, (2200000 / 30) * 90, 1);
+  const cap = maternityCapFor(maternityLeave(hi).start.getFullYear()).cap;
+  eq('적용 상한 = 2027년 고시(잠정)', cap, 2250000);
+  near('고용보험 급여 = 상한/30 × 90일', mp.benefit, (cap / 30) * 90, 1);
   near('사업주 차액 = (통상임금-상한)/30 × 60일',
-       mp.employerTopUp, ((4000000 - 2200000) / 30) * 60, 1);
+       mp.employerTopUp, ((4000000 - cap) / 30) * 60, 1);
 
   // 통상임금이 상한보다 낮으면 차액 없음
   const lo = mk({ regime: 'private', basePay: 1800000 });
@@ -348,6 +350,47 @@ console.log('\n[15] 출산전후휴가 급여 (회사원)');
   const mp3 = maternityPay(tw, maternityLeave(tw));
   eq('다태아 120일', mp3.total, 120);
   eq('다태아 유급 75일', mp3.paid, 75);
+}
+
+console.log('\n[16] 확인 필요 조사 결과 반영 검증');
+{
+  // #1 봉급표 — 인사혁신처 공표표 파싱값
+  ok('#1 봉급표 내장', typeof PAY_TABLE === 'object' && Object.keys(PAY_TABLE).length >= 10,
+     String(Object.keys(PAY_TABLE || {}).length) + '개 직종');
+  eq('#1 일반직 9급 1호봉', PAY_TABLE['일반직']['9급·1등급'][0], 2133000);
+  eq('#1 일반직 6급 1호봉', PAY_TABLE['일반직']['6급·4등급'][0], 2389500);
+  eq('#1 일반직 7급 1호봉', PAY_TABLE['일반직']['7급·3등급'][0], 2317100);
+  eq('#1 교원 1호봉', PAY_TABLE['교원(유초중고)']['봉급'][0], 2041500);
+  eq('#1 교원 40호봉', PAY_TABLE['교원(유초중고)']['봉급'][39], 6205700);
+  ok('#1 지도직 포함', !!PAY_TABLE['지도직'] && !!PAY_TABLE['지도직']['지도관']);
+  // 2025년 9급 1호봉 2,060,100 × 1.035(2026년 인상률 3.5%) ≈ 2,133,000
+  near('#1 인상률 3.5% 교차검증', PAY_TABLE['일반직']['9급·1등급'][0], 2060100 * 1.035, 1500);
+
+  // #9 명절 날짜 2029~2032
+  for (const y of [2029, 2030, 2031, 2032]) ok(`#9 ${y}년 명절 등록`, !!HOLIDAYS[y]);
+  eq('#9 2029년 설날', HOLIDAYS[2029].seol, '2029-02-13');
+  eq('#9 2032년 추석', HOLIDAYS[2032].chuseok, '2032-09-19');
+  ok('#9 2029년 이후는 미검증 표시', HOLIDAYS[2029].verified === false);
+
+  // #19 연도별 출산휴가 급여 상한
+  eq('#19 2026년 상한 220만', maternityCapFor(2026).cap, 2200000);
+  eq('#19 2027년 상한 225만(잠정)', maternityCapFor(2027).cap, 2250000);
+  ok('#19 2027년 잠정 표시', maternityCapFor(2027).provisional === true);
+  ok('#19 2026년은 확정', maternityCapFor(2026).provisional === false);
+  eq('#19 범위 밖 연도는 최근값으로 클램프', maternityCapFor(2035).cap, 2250000);
+
+  // #15 출산이 늦어 연장된 기간은 무급 (고용노동부 행정해석)
+  const late = mk({ regime: 'private', basePay: 1800000,
+                    expectedBirth: parse('2027-05-01'), actualBirth: parse('2027-05-11') });
+  const mlLate = maternityLeave(late), mpLate = maternityPay(late, mlLate);
+  eq('#15 총 휴가일수 100일(연장)', mpLate.total, 100);
+  eq('#15 급여 대상은 법정 90일까지', mpLate.paidPeriod, 90);
+  eq('#15 초과 10일은 무급', mpLate.unpaidExtra, 10);
+  near('#15 급여 = 통상임금/30 × 90일 (연장분 제외)', mpLate.benefit, (1800000 / 30) * 90, 1);
+  // 제때 출산하면 연장도 무급분도 없다
+  const onTime = mk({ regime: 'private', basePay: 1800000 });
+  const mpOn = maternityPay(onTime, maternityLeave(onTime));
+  eq('#15 정상 출산이면 무급 초과분 0', mpOn.unpaidExtra, 0);
 }
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===`);
