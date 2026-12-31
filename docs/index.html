@@ -278,6 +278,34 @@
         </div>
       </fieldset>
 
+
+      <fieldset>
+        <legend>연가 · 병가 붙여쓰기</legend>
+        <div class="row2">
+          <label class="f"><span>남은 연가(일)</span>
+            <input type="number" id="annualLeft" min="0" max="60" step="0.5" value="0"></label>
+          <label class="f"><span>이 중 쓸 연가(일)</span>
+            <input type="number" id="annualPlan" min="0" max="60" step="0.5" value="0"></label>
+        </div>
+        <div class="row2" id="sickBox">
+          <label class="f"><span>올해 쓴 병가(일)</span>
+            <input type="number" id="sickUsed" min="0" max="180" step="1" value="0"></label>
+          <label class="f"><span>쓸 병가(일)</span>
+            <input type="number" id="sickPlan" min="0" max="180" step="1" value="0"></label>
+        </div>
+        <div class="chk" id="certBox"><input type="checkbox" id="sickCert">
+          <label for="sickCert">병가에 <b>의사 진단서</b> 첨부 <span class="muted">(연 6일 초과 시 필수 · 없으면 초과분이 연가에서 차감)</span></label></div>
+        <div class="chk" id="officialBox"><input type="checkbox" id="sickOfficial">
+          <label for="sickOfficial">공무상 질병·부상 병가 <span class="muted">(연 180일 한도)</span></label></div>
+        <label class="f"><span>붙일 위치</span>
+          <select id="leavePlace">
+            <option value="before">출산휴가 <b>앞</b>에</option>
+            <option value="between" selected>출산휴가 뒤 ~ 육아휴직 앞</option>
+            <option value="after">육아휴직 복직 후</option>
+          </select></label>
+        <div class="derived" id="leaveInfo2">연가·병가 일수를 넣으면 달력 날짜로 환산합니다.</div>
+      </fieldset>
+
       <fieldset>
         <legend>특례</legend>
         <div class="chk"><input type="checkbox" id="singleParent">
@@ -422,6 +450,184 @@ const diffDays = (a, b) => Math.round((b - a) / 86400000);
 const fmtDate = (d) => `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
 const fmtWon = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
 const fmtMan = (n) => (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만원';
+
+
+/* ==========================================================================
+   1-2. 관공서 공휴일 — 「관공서의 공휴일에 관한 규정」 §2·§3
+   --------------------------------------------------------------------------
+   연가·병가는 '근무일'만 차감되므로(복무규정 §22) 공휴일 달력이 필요하다.
+   · 고정 공휴일 + 음력 공휴일(설·추석·부처님오신날) + 대체공휴일을 규칙으로 계산한다.
+   · 대체공휴일 §3 — 설·추석 연휴는 '다른 공휴일(일요일 포함)'과 겹칠 때,
+     어린이날은 '토요일 또는 다른 공휴일'과 겹칠 때,
+     3·1절·부처님오신날·광복절·개천절·한글날·기독탄신일은 '토요일 또는 일요일'과 겹칠 때
+     그 다음 첫 번째 비공휴일을 대체공휴일로 한다. 1월 1일·현충일은 대상이 아니다.
+   · 제헌절(7/17)은 2026년부터 다시 공휴일이다.
+   ※ 대체공휴일은 매년 관보로 확정되므로, 계산기는 적용한 공휴일 목록을 화면에 펼쳐 보여준다.
+   ========================================================================== */
+const LUNAR_HOLIDAY = {   // 음력 환산값(복수 출처 일치). 2029년 이후는 관보 재확인 권장
+  2025: { seol: '2025-01-29', chuseok: '2025-10-06', buddha: '2025-05-05' },
+  2026: { seol: '2026-02-17', chuseok: '2026-09-25', buddha: '2026-05-24' },
+  2027: { seol: '2027-02-07', chuseok: '2027-09-15', buddha: '2027-05-13' },
+  2028: { seol: '2028-01-27', chuseok: '2028-10-03', buddha: '2028-05-02' },
+  2029: { seol: '2029-02-13', chuseok: '2029-09-22', buddha: '2029-05-20' },
+  2030: { seol: '2030-02-03', chuseok: '2030-09-12', buddha: '2030-05-09' },
+  2031: { seol: '2031-01-23', chuseok: '2031-10-01', buddha: '2031-05-28' },
+  2032: { seol: '2032-02-11', chuseok: '2032-09-19', buddha: '2032-05-16' },
+};
+const HOLIDAY_YEARS = Object.keys(LUNAR_HOLIDAY).map(Number);
+
+const _holCache = {};
+function holidaysOf(year) {
+  if (_holCache[year]) return _holCache[year];
+  const L = LUNAR_HOLIDAY[year];
+  const map = new Map();                       // ISO -> 이름
+  const put = (d, name) => { const k = toISO(d); if (!map.has(k)) map.set(k, name); };
+
+  put(new Date(year, 0, 1), '신정');
+  put(new Date(year, 2, 1), '3·1절');
+  put(new Date(year, 4, 5), '어린이날');
+  put(new Date(year, 5, 6), '현충일');
+  if (year >= 2026) put(new Date(year, 6, 17), '제헌절');
+  put(new Date(year, 7, 15), '광복절');
+  put(new Date(year, 9, 3), '개천절');
+  put(new Date(year, 9, 9), '한글날');
+  put(new Date(year, 11, 25), '기독탄신일');
+  if (L) {
+    const seol = parse(L.seol), chu = parse(L.chuseok);
+    put(addDays(seol, -1), '설날 연휴'); put(seol, '설날'); put(addDays(seol, 1), '설날 연휴');
+    put(addDays(chu, -1), '추석 연휴');  put(chu, '추석');  put(addDays(chu, 1), '추석 연휴');
+    put(parse(L.buddha), '부처님오신날');
+  }
+
+  /* 대체공휴일 — 원래 공휴일 집합을 기준으로 판정한 뒤 추가한다 */
+  const base = new Set(map.keys());
+  const isBase = (d) => base.has(toISO(d));
+  const isSun = (d) => d.getDay() === 0;
+  const isSat = (d) => d.getDay() === 6;
+  const nextFree = (d) => {       // 다음 첫 번째 비공휴일(일요일·기존 공휴일·이미 추가된 대체공휴일 제외)
+    let x = addDays(d, 1);
+    while (isSun(x) || map.has(toISO(x))) x = addDays(x, 1);
+    return x;
+  };
+  const addSub = (d, name) => put(nextFree(d), name + ' 대체공휴일');
+
+  if (L) {
+    // §3① 설·추석 연휴가 다른 공휴일(일요일 포함)과 겹치면 겹친 날 수만큼
+    for (const [key, label] of [['seol', '설날'], ['chuseok', '추석']]) {
+      const c = parse(L[key]);
+      const run = [addDays(c, -1), c, addDays(c, 1)];
+      const overlap = run.filter(d => isSun(d)).length;
+      for (let i = 0; i < overlap; i++) addSub(run[2], label);
+    }
+    // §3 부처님오신날 — 토·일과 겹치면
+    const b = parse(L.buddha);
+    if (isSat(b) || isSun(b)) addSub(b, '부처님오신날');
+  }
+  // §3② 어린이날 — 토요일 또는 다른 공휴일과 겹치면
+  const kid = new Date(year, 4, 5);
+  if (isSat(kid) || isSun(kid) || [...base].filter(k => k === toISO(kid)).length > 1) addSub(kid, '어린이날');
+  else if (isBase(kid) && map.get(toISO(kid)) !== '어린이날') addSub(kid, '어린이날');
+  // §3 국경일·기독탄신일 — 토·일과 겹치면
+  for (const [m, d, name] of [[2, 1, '3·1절'], [7, 15, '광복절'], [9, 3, '개천절'], [9, 9, '한글날'], [11, 25, '기독탄신일']]) {
+    const x = new Date(year, m, d);
+    if (isSat(x) || isSun(x)) addSub(x, name);
+  }
+
+  _holCache[year] = map;
+  return map;
+}
+const holidayName = (d) => holidaysOf(d.getFullYear()).get(toISO(d)) || null;
+const isHoliday = (d) => holidaysOf(d.getFullYear()).has(toISO(d));
+const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+/** 휴가 일수에 산입하지 않는 날(복무규정 §22 본문) */
+const isNonCount = (d) => isWeekend(d) || isHoliday(d);
+
+/* ==========================================================================
+   1-3. 연가·병가 — 「국가공무원 복무규정」 §15·§17·§18·§22 / 「근로기준법」 §60
+   ========================================================================== */
+
+// §15① 재직기간별 연가 일수 (공무원)
+const ANNUAL_LEAVE_TABLE = [
+  [1 / 12, 11], [1, 15], [3, 16], [4, 17], [5, 20], [6, 21],
+];
+function annualLeaveDays(serviceYears) {
+  let d = 0;
+  for (const [from, days] of ANNUAL_LEAVE_TABLE) if (serviceYears >= from) d = days;
+  return d;
+}
+// 근로기준법 §60①④ 연차 일수 (회사원) — 1년 이상 15일, 3년 이상부터 2년마다 1일 가산, 25일 한도
+function annualLeaveDaysPrivate(serviceYears) {
+  if (serviceYears < 1) return 0;                       // §60② 월 개근 시 1일씩(별도)
+  return Math.min(25, 15 + Math.max(0, Math.floor((Math.floor(serviceYears) - 1) / 2)));
+}
+
+/* 연가·병가 예산 계산
+   §18① 일반병가 연 60일 / §18② 공무상 병가 연 180일
+   §18③ 병가가 연간 6일을 초과하면 진단서 필요
+   §17⑤ 진단서 없는 병가 중 연간 6일 초과분은 '연가 일수에서 뺀다'
+   §22   휴가 기간 중 토요일·공휴일은 산입하지 않는다.
+         다만 같은 연도 병가 합계가 30일 이상이면 산입한다. */
+function leaveBudget(input) {
+  const pub = input.regime === 'public';
+  const sickCap = pub ? (input.sickOfficial ? 180 : 60) : 0;
+  const sickUsedTotal = input.sickUsed + input.sickPlan;
+  const sickOver = Math.max(0, sickCap ? sickUsedTotal - sickCap : 0);
+
+  // 진단서가 없으면 6일 초과 병가가 연가에서 깎인다
+  const deductFromAnnual = (pub && !input.sickCert && !input.sickOfficial)
+    ? Math.max(0, sickUsedTotal - 6) - Math.max(0, input.sickUsed - 6)
+    : 0;
+  const annualUsable = Math.max(0, input.annualLeft - deductFromAnnual);
+  const annualPlan = Math.min(input.annualPlan, annualUsable);
+
+  // 병가 30일 이상이면 토·일·공휴일까지 일수에 산입 (§22 단서)
+  const sickCountsAllDays = pub && sickUsedTotal >= 30;
+
+  return { pub, sickCap, sickUsedTotal, sickOver, deductFromAnnual,
+           annualUsable, annualPlan, sickPlan: input.sickPlan,
+           sickCountsAllDays,
+           needCert: pub && sickUsedTotal > 6 && !input.sickCert,
+           totalDays: annualPlan + input.sickPlan };
+}
+
+/* 시작일부터 '휴가 일수 n일'을 소진했을 때의 달력 구간.
+   countAllDays=false 면 토·일·공휴일은 일수에 산입하지 않고 건너뛴다(그 날도 쉰다). */
+function leaveSpan(start, n, countAllDays) {
+  if (n <= 0) return { days: [], end: null, skipped: [], calendarDays: 0 };
+  const days = [], skipped = [];
+  let d = new Date(start), left = n, guard = 0;
+  while (left > 0 && guard++ < 2000) {
+    if (!countAllDays && isNonCount(d)) skipped.push({ date: new Date(d), name: holidayName(d) || '주말' });
+    else { days.push(new Date(d)); left--; }
+    if (left > 0) d = addDays(d, 1);
+  }
+  return { days, end: d, skipped, calendarDays: diffDays(start, d) + 1 };
+}
+
+/* 연가·병가를 붙여 쓴 구간 전체 (연가 → 병가 순서로 이어 붙인다) */
+function combinedLeavePlan(input, startFrom) {
+  const b = leaveBudget(input);
+  if (b.totalDays <= 0) return { ...b, blocks: [], start: null, end: null, calendarDays: 0 };
+  const blocks = [];
+  let cursor = new Date(startFrom);
+  // 주말·공휴일로 시작하면 다음 근무일부터 센다
+  if (!b.sickCountsAllDays) while (isNonCount(cursor)) cursor = addDays(cursor, 1);
+
+  if (b.annualPlan > 0) {
+    const sp = leaveSpan(cursor, b.annualPlan, false);
+    blocks.push({ kind: '연가', days: b.annualPlan, start: sp.days[0], end: sp.end, skipped: sp.skipped });
+    cursor = addDays(sp.end, 1);
+  }
+  if (b.sickPlan > 0) {
+    if (!b.sickCountsAllDays) while (isNonCount(cursor)) cursor = addDays(cursor, 1);
+    const sp = leaveSpan(cursor, b.sickPlan, b.sickCountsAllDays);
+    blocks.push({ kind: b.sickOfficial ? '공무상 병가' : '병가', days: b.sickPlan,
+                  start: sp.days[0], end: sp.end, skipped: sp.skipped });
+    cursor = addDays(sp.end, 1);
+  }
+  const start = blocks[0].start, end = blocks[blocks.length - 1].end;
+  return { ...b, blocks, start, end, calendarDays: diffDays(start, end) + 1, nextWorkday: cursor };
+}
 
 /* ==========================================================================
    2. 출산휴가 — 복무규정 §20② / 근로기준법 §74①③
@@ -896,6 +1102,13 @@ function readInput() {
     spouseLeave: $('spouseLeave').checked,
     spouseMonths: Math.max(0, Number($('spouseMonths').value) || 0),
     secondTaker: $('secondTaker').checked,
+    annualLeft: Math.max(0, Number($('annualLeft').value) || 0),
+    annualPlan: Math.max(0, Number($('annualPlan').value) || 0),
+    sickUsed: Math.max(0, Number($('sickUsed').value) || 0),
+    sickPlan: Math.max(0, Number($('sickPlan').value) || 0),
+    sickCert: $('sickCert').checked,
+    sickOfficial: $('sickOfficial').checked,
+    leavePlace: $('leavePlace').value,
   };
   input.months = childMonths.reduce((a, b) => a + b, 0);
   if (input.basePay <= 0) return { error: REGIME[regime].payLabel + '을 입력하세요.' };
@@ -929,7 +1142,10 @@ function syncPayPicker(changed) {
 function syncUI() {
   const R = REGIME[regime];
   const pub = regime === 'public';
-  $('payPickBox').classList.toggle('hidden', !pub);   // 회사원은 통상임금이라 봉급표가 없다
+  $('payPickBox').classList.toggle('hidden', !pub);
+  $('sickBox').classList.toggle('hidden', !pub);        // 회사원 병가는 법정 제도가 아니다
+  $('certBox').classList.toggle('hidden', !pub);
+  $('officialBox').classList.toggle('hidden', !pub);   // 회사원은 통상임금이라 봉급표가 없다
   $('mPublic').setAttribute('aria-pressed', String(pub));
   $('mPrivate').setAttribute('aria-pressed', String(!pub));
   $('payLabel').innerHTML = R.payLabel + ` <span class="hint" title="${R.payNote}">?</span>`;
@@ -963,7 +1179,13 @@ function refreshDerived() {
     (ml.extended ? `, <b>출산 후 ${ml.spec.postMin}일 보장</b>으로 연장` : '') +
     `)<br>출산 후 ${ml.postDays}일 · 육아휴직 자동 시작일 <b>${fmtDate(addDays(ml.end, 1))}</b>`;
 
-  const S = $('leaveStart').value ? parse($('leaveStart').value) : addDays(ml.end, 1);
+  const pre0 = (input.leavePlace === 'between') ? combinedLeavePlan(input, addDays(ml.end, 1)) : null;
+  const autoStart = (pre0 && pre0.end) ? addDays(pre0.end, 1) : addDays(ml.end, 1);
+  $('leaveInfo2').innerHTML = pre0 && pre0.blocks.length
+    ? pre0.blocks.map(b => `${b.kind} <b>${fmtDate(b.start)} ~ ${fmtDate(b.end)}</b> (${b.days}일)`).join('<br>')
+      + `<br>→ 육아휴직 시작이 <b>${diffDays(addDays(ml.end, 1), autoStart)}일</b> 밀립니다`
+    : '연가·병가 일수를 넣으면 달력 날짜로 환산합니다.';
+  const S = $('leaveStart').value ? parse($('leaveStart').value) : autoStart;
   const blocks = makeBlocks(input, S);
   if (!blocks.length) { $('leaveInfo').textContent = '휴직 기간을 입력하세요.'; return; }
   let html = blocks.map(b =>
@@ -980,7 +1202,10 @@ function render(input) {
   const isPublic = input.regime === 'public';
   const ml = maternityLeave(input);
   const mp = maternityPay(input, ml);
-  const natural = addDays(ml.end, 1);
+  // 출산휴가 뒤에 연가·병가를 붙이면 육아휴직 시작일이 그만큼 밀린다
+  const pre = (input.leavePlace === 'between')
+    ? combinedLeavePlan(input, addDays(ml.end, 1)) : null;
+  const natural = (pre && pre.end) ? addDays(pre.end, 1) : addDays(ml.end, 1);
   const S = $('leaveStart').value ? parse($('leaveStart').value) : natural;
   const r = compute(input, makeBlocks(input, S));
   const plan = optimizePlan(input, S);
@@ -1010,6 +1235,7 @@ function render(input) {
   h += renderRegimeCompare(input);
   h += renderPlan(input, r, S, plan);
   if (input.childCount > 1 && r.blocks.length > 1) h += renderSplitAnalysis(input, r);
+  h += renderLeaveBudget(input, ml, S, r.returnDate);
 
   /* ---- 일정 ---- */
   h += `<div class="card"><h2>일정</h2><div class="tablewrap"><table><thead><tr>
@@ -1261,6 +1487,102 @@ function renderPlan(input, r, S, plan) {
   return h;
 }
 
+/* ---- 연가·병가 붙여쓰기 ---- */
+function renderLeaveBudget(input, ml, leaveStart, returnDate) {
+  const b = leaveBudget(input);
+  if (b.totalDays <= 0) return '';
+  const pub = input.regime === 'public';
+
+  let plan;
+  if (input.leavePlace === 'before') {
+    // 출산휴가 '앞'에 붙이는 경우는 시작 직전부터 거슬러 올라가며 근무일을 센다
+    let d = addDays(ml.start, -1), left = b.totalDays, guard = 0;
+    while (left > 0 && guard++ < 2000) {
+      if (b.sickCountsAllDays || !isNonCount(d)) left--;
+      if (left > 0) d = addDays(d, -1);
+    }
+    const end = addDays(ml.start, -1);
+    plan = { ...b, blocks: [{ kind: '연가·병가', days: b.totalDays, start: d, end, skipped: [] }],
+             start: d, end, calendarDays: diffDays(d, end) + 1 };
+  } else {
+    const from = input.leavePlace === 'between' ? addDays(ml.end, 1) : returnDate;
+    plan = combinedLeavePlan(input, from);
+  }
+  if (!plan.start) return '';
+
+  const placeLabel = { before: '출산휴가 앞', between: '출산휴가 뒤 ~ 육아휴직 앞', after: '육아휴직 복직 후' }[input.leavePlace];
+
+  let h = `<div class="card"><h2>연가 · 병가 붙여쓰기</h2>
+  <p class="muted" style="font-size:13px;margin-top:-6px">위치: <b>${placeLabel}</b> ·
+  휴가 일수는 <b>근무일만</b> 차감되므로(복무규정 §22) 토·일·공휴일만큼 달력 기간이 늘어납니다.</p>
+  <div class="tablewrap"><table><thead><tr>
+    <th>구분</th><th>기간</th><th class="num">차감 일수</th><th class="num">달력 일수</th><th class="wrap">비고</th>
+  </tr></thead><tbody>`;
+  for (const blk of plan.blocks) {
+    const cal = diffDays(blk.start, blk.end) + 1;
+    h += `<tr class="leave"><td>${blk.kind}</td>
+      <td>${fmtDate(blk.start)} ~ ${fmtDate(blk.end)}</td>
+      <td class="num">${blk.days}일</td><td class="num">${cal}일</td>
+      <td class="wrap muted">${cal > blk.days ? '토·일·공휴일 ' + (cal - blk.days) + '일 포함' : '전부 근무일'}</td></tr>`;
+  }
+  h += `<tr class="total"><td>합계</td><td>${fmtDate(plan.start)} ~ ${fmtDate(plan.end)}</td>
+    <td class="num">${plan.totalDays}일</td><td class="num">${plan.calendarDays}일</td>
+    <td class="wrap"><b>실제로 ${plan.calendarDays}일을 쉽니다</b></td></tr>
+  </tbody></table></div>`;
+
+  h += `<h3>휴가 소진 내역</h3><div class="tablewrap"><table><tbody>
+    <tr><td>남은 연가</td><td class="num">${input.annualLeft}일</td>
+      <td class="wrap muted">${pub ? '복무규정 §15① 재직기간별 (6년 이상 21일)' : '근로기준법 §60①④ (1년 이상 15일, 3년부터 2년마다 +1일, 25일 한도)'}</td></tr>`;
+  if (plan.deductFromAnnual > 0) {
+    h += `<tr><td>진단서 없는 병가 6일 초과분</td><td class="num" style="color:var(--bad)">−${plan.deductFromAnnual}일</td>
+      <td class="wrap muted">복무규정 §17⑤ — 연가 일수에서 뺀다</td></tr>
+      <tr><td>쓸 수 있는 연가</td><td class="num"><b>${plan.annualUsable}일</b></td><td></td></tr>`;
+  }
+  h += `<tr><td>사용할 연가</td><td class="num">${plan.annualPlan}일</td>
+    <td class="wrap muted">사용 후 잔여 ${Math.max(0, plan.annualUsable - plan.annualPlan)}일</td></tr>`;
+  if (pub && input.sickPlan > 0) {
+    h += `<tr><td>사용할 ${input.sickOfficial ? '공무상 ' : ''}병가</td><td class="num">${input.sickPlan}일</td>
+      <td class="wrap muted">올해 누계 ${plan.sickUsedTotal}일 / 한도 ${plan.sickCap}일 (§18${input.sickOfficial ? '②' : '①'})</td></tr>`;
+  }
+  h += `</tbody></table></div>`;
+
+  const skipped = plan.blocks.flatMap(x => x.skipped || []).filter(x => x.name !== '주말');
+  if (skipped.length) {
+    h += `<h3>이 기간에 낀 공휴일 <span class="muted" style="font-weight:400">(일수에 산입하지 않음)</span></h3>
+    <p class="muted" style="font-size:12.5px">규칙으로 계산한 값입니다. <b>대체공휴일은 매년 관보로 확정</b>되므로 아래 목록을 꼭 확인하세요.</p>
+    <div class="tablewrap"><table><thead><tr><th>날짜</th><th>공휴일</th></tr></thead><tbody>`;
+    for (const x of skipped) h += `<tr><td>${fmtDate(x.date)}</td><td>${x.name}</td></tr>`;
+    h += `</tbody></table></div>`;
+  }
+
+  if (plan.needCert) {
+    h += `<div class="note"><b>진단서가 필요합니다</b>
+    병가가 연간 6일을 초과하면 의사 진단서를 첨부해야 합니다(복무규정 §18③).
+    진단서가 없으면 <b>6일 초과분이 연가에서 차감</b>되므로(§17⑤), 위 계산처럼 쓸 수 있는 연가가 줄어듭니다.</div>`;
+  }
+  if (plan.sickOver > 0) {
+    h += `<div class="note"><b>병가 한도를 넘었습니다</b>
+    올해 누계 ${plan.sickUsedTotal}일로 한도 ${plan.sickCap}일을 <b>${plan.sickOver}일 초과</b>합니다(§18${input.sickOfficial ? '②' : '①'}).
+    초과분은 승인되지 않거나 연가·무급휴직으로 처리될 수 있습니다.</div>`;
+  }
+  if (plan.sickCountsAllDays) {
+    h += `<div class="note"><b>병가 30일 이상 — 토·일·공휴일도 일수에 산입됩니다</b>
+    같은 연도 병가 합계가 30일 이상이면 휴가 일수에 토요일·공휴일을 산입합니다(복무규정 §22 단서).
+    그래서 병가 구간은 달력 일수와 차감 일수가 같아집니다.</div>`;
+  }
+  if (pub) {
+    h += `<div class="note"><b>육아휴직을 하면 그 해 연가가 줄어듭니다</b>
+    복무규정 §17②는 휴직으로 직무에 종사하지 않은 기간이 있으면
+    <code>그 해 사실상 직무에 종사한 기간(개월) ÷ 12 × 연가 일수</code>로 연가를 재산정하도록 합니다.
+    위 '남은 연가'는 입력값을 그대로 쓴 것이므로, <b>휴직이 걸친 해의 연가는 소속기관에 별도로 확인</b>하세요.</div>`;
+  } else {
+    h += `<div class="note"><b>회사원은 출산휴가·육아휴직 기간도 '출근'으로 봅니다</b>
+    근로기준법 §60⑥에 따라 출산전후휴가와 육아휴직 기간은 출근한 것으로 보므로 <b>연차 발생에 불이익이 없습니다.</b>
+    공무원의 연가가 §17②로 비례 삭감되는 것과 정반대입니다. 한편 <b>병가는 법정 제도가 아니라</b> 취업규칙에 따릅니다.</div>`;
+  }
+  return h + `</div>`;
+}
+
 /* ---- 다자녀 분할 분석 + 수식 ---- */
 function renderSplitAnalysis(input, r) {
   const B = input.basePay;
@@ -1404,7 +1726,8 @@ function run() {
 ['edd','add','birthType','preDays','months','childOrder','childOrderMulti','childCount',
  'm1','m2','m3','gapDays','basePay','serviceYears','insured',
  'regCount','regAmount','holAmount','bonusRule',
- 'singleParent','disabledChild','spouseLeave','spouseMonths','secondTaker','leaveStart']
+ 'singleParent','disabledChild','spouseLeave','spouseMonths','secondTaker','leaveStart',
+ 'annualLeft','annualPlan','sickUsed','sickPlan','sickCert','sickOfficial','leavePlace']
   .forEach(id => $(id).addEventListener('change', refreshDerived));
 
 ['paySeries','payGrade','payStep'].forEach(id =>
